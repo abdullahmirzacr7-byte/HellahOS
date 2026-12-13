@@ -1,0 +1,21 @@
+<UserControl x:Class="HellahOS.App.Views.ServicesView"
+             xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+        <TextBlock Grid.Row="0" Text="إدارة خدمات النظام" FontSize="26" FontWeight="Bold" Margin="0,0,0,6"/>
+        <TextBlock Grid.Row="1" Text="الخدمات الأساسية للحماية والنظام محمية ولا يمكن تعديلها من هنا إطلاقًا. راجع التوصية قبل أي تغيير."
+                   FontSize="12" Opacity="0.6" Margin="0,0,0,8"/>
+        <TextBox x:Name="SearchBox" Grid.Row="2" Margin="0,0,0,12" Padding="8" FontSize="13"
+                 Background="#221E2B" Foreground="#C5C1CC" BorderBrush="#3A3450" BorderThickness="1"
+                 TextChanged="SearchBox_TextChanged"/>
+        <ScrollViewer Grid.Row="3" VerticalScrollBarVisibility="Auto">
+            <StackPanel x:Name="ServicesPanel"/>
+        </ScrollViewer>
+    </Grid>
+</UserControl>

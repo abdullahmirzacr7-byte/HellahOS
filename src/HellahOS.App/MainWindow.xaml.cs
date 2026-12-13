@@ -20,10 +20,10 @@ public partial class MainWindow : Window
             ("تحسين الأداء", new TweaksView(HellahOS.Core.Models.TweakCategory.Performance)),
             ("تحسين الألعاب", new TweaksView(HellahOS.Core.Models.TweakCategory.Gaming)),
             ("الخصوصية والأمان", new TweaksView(HellahOS.Core.Models.TweakCategory.Privacy)),
-            ("إدارة الخدمات", Placeholder("قسم إدارة الخدمات — قيد التطوير")),
-            ("تنظيف النظام", Placeholder("قسم تنظيف النظام — قيد التطوير")),
-            ("إصلاح النظام", Placeholder("قسم إصلاح النظام — قيد التطوير")),
-            ("النسخ الاحتياطي والاستعادة", Placeholder("قسم النسخ الاحتياطي — قيد التطوير")),
+            ("إدارة الخدمات", new ServicesView()),
+            ("تنظيف النظام", new CleanupView()),
+            ("إصلاح النظام", new RepairView()),
+            ("النسخ الاحتياطي والاستعادة", new BackupView()),
             ("تخصيص Windows", new TweaksView(HellahOS.Core.Models.TweakCategory.Customization)),
             ("الإعدادات", Placeholder("قسم الإعدادات — قيد التطوير")),
             ("حول التطبيق", new AboutView()),
@@ -63,3 +63,4 @@ public partial class MainWindow : Window
         VerticalAlignment = VerticalAlignment.Center,
     };
 }
+

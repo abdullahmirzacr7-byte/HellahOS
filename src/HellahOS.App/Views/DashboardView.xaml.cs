@@ -14,12 +14,18 @@ public partial class DashboardView : UserControl
 
         var env = SystemEnvironment.Detect();
         var engine = new TweakEngine();
+        var allTweaks = HellahOS.Core.Tweaks.BuiltInTweaks.Everything();
         int applied = 0, total = 0;
-        foreach (var t in HellahOS.Core.Tweaks.BuiltInTweaks.All())
+        foreach (var t in allTweaks)
         {
             total++;
             if (engine.Inspect(t) == HellahOS.Core.Models.TweakState.Applied) applied++;
         }
+
+        // إحصاءات حية (فكرة مقتبسة من أدوات التحسين الحديثة)
+        var (cpuLoad, ramAvailMb) = ReadLiveStats();
+        var drive = new System.IO.DriveInfo("C");
+        string gpu = ReadGpuName();
 
         var cards = new (string Title, string Value)[]
         {
@@ -27,7 +33,10 @@ public partial class DashboardView : UserControl
             ("رقم الإصدار (Build)", env.Build.ToString()),
             ("بنية النظام", env.Architecture),
             ("المعالج", System.Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "غير معروف"),
-            ("الذاكرة RAM", $"{env.TotalRamMb:N0} MB"),
+            ("كرت الشاشة", gpu),
+            ("الذاكرة RAM", $"{env.TotalRamMb:N0} MB (متاح الآن {ramAvailMb:N0} MB)"),
+            ("استخدام المعالج الآن", $"{cpuLoad}%"),
+            ("التخزين C:", $"{drive.TotalFreeSpace / 1024.0 / 1024 / 1024:N0} GB متاحة من {drive.TotalSize / 1024.0 / 1024 / 1024:N0} GB"),
             ("صلاحيات المسؤول", env.IsAdmin ? "متوفرة" : "غير متوفرة — بعض التعديلات معطلة"),
             ("خطة الطاقة", ReadActivePowerPlan()),
             ("التعديلات المطبقة", $"{applied} من {total}"),
@@ -57,5 +66,37 @@ public partial class DashboardView : UserControl
             return p?.StandardOutput.ReadToEnd().Trim() ?? "غير معروفة";
         }
         catch { return "غير معروفة"; }
+    }
+
+    /// <summary>قراءة حمل المعالج والذاكرة المتاحة الآن — عبر WMI وGlobalMemoryStatusEx.</summary>
+    static (int CpuLoad, long RamAvailMb) ReadLiveStats()
+    {
+        int cpuLoad = 0;
+        long ramAvail = 0;
+        try
+        {
+            using var searcher = new System.Management.ManagementObjectSearcher(
+                "SELECT LoadPercentage FROM Win32_Processor");
+            foreach (var mo in searcher.Get())
+            { cpuLoad = Convert.ToInt32(mo["LoadPercentage"] ?? 0); break; }
+        }
+        catch { }
+        try { ramAvail = Microsoft.VisualBasic.Devices.ComputerInfoFallback.AvailablePhysicalMemoryMb(); }
+        catch { }
+        return (cpuLoad, ramAvail);
+    }
+
+    /// <summary>اسم كرت الشاشة من WMI.</summary>
+    static string ReadGpuName()
+    {
+        try
+        {
+            using var searcher = new System.Management.ManagementObjectSearcher(
+                "SELECT Name FROM Win32_VideoController");
+            foreach (var mo in searcher.Get())
+                return mo["Name"]?.ToString() ?? "غير معروف";
+        }
+        catch { }
+        return "غير معروف";
     }
 }

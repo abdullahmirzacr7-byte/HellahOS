@@ -18,15 +18,26 @@ public partial class TweaksView : UserControl
         InitializeComponent();
         _category = category;
         HeaderText.Text = CategoryTitle(category);
+        if (SearchBox != null) SearchBox.TextChanged += (_, _) => Refresh();
         Refresh();
     }
 
+    string Query => SearchBox?.Text ?? "";
+
     public void Refresh()
     {
+        if (TweaksPanel is null) return;
         TweaksPanel.Children.Clear();
         _rows.Clear();
 
-        foreach (var tweak in HellahOS.Core.Tweaks.BuiltInTweaks.All().Where(t => t.Category == _category))
+        var tweaks = HellahOS.Core.Tweaks.BuiltInTweaks.Everything()
+            .Where(t => t.Category == _category)
+            .Where(t => string.IsNullOrWhiteSpace(Query)
+                        || t.Name.Contains(Query, StringComparison.OrdinalIgnoreCase)
+                        || t.Description.Contains(Query, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(t => t.Safety);
+
+        foreach (var tweak in tweaks)
             TweaksPanel.Children.Add(BuildCard(tweak));
     }
 

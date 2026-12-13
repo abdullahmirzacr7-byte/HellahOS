@@ -7,7 +7,15 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock x:Name="HeaderText" Grid.Row="0" FontSize="26" FontWeight="Bold" Margin="0,0,0,20"/>
+        <Grid Grid.Row="0" Margin="0,0,0,16">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*"/>
+                <ColumnDefinition Width="260"/>
+            </Grid.ColumnDefinitions>
+            <TextBlock x:Name="HeaderText" Grid.Column="0" FontSize="26" FontWeight="Bold"/>
+            <TextBox x:Name="SearchBox" Grid.Column="1" Padding="8" FontSize="13" VerticalContentAlignment="Center"
+                     Background="#221E2B" Foreground="#C5C1CC" BorderBrush="#3A3450" BorderThickness="1"/>
+        </Grid>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
             <StackPanel x:Name="TweaksPanel"/>

@@ -1,7 +1,7 @@
 namespace Microsoft.VisualBasic.Devices
 {
     /// <summary>قراءة حجم RAM عبر GlobalMemoryStatusEx دون الاعتماد على حزمة خارجية.</summary>
-    internal static class ComputerInfoFallback
+    public static class ComputerInfoFallback
     {
         [System.Runtime.InteropServices.StructLayout(System.Runtime.InteropServices.LayoutKind.Sequential, CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
         internal struct MEMORYSTATUSEX
@@ -21,10 +21,16 @@ namespace Microsoft.VisualBasic.Devices
         [return: System.Runtime.InteropServices.MarshalAs(System.Runtime.InteropServices.UnmanagedType.Bool)]
         private static extern bool GlobalMemoryStatusEx(ref MEMORYSTATUSEX lpBuffer);
 
-        internal static long TotalPhysicalMemoryMb()
+        public static long TotalPhysicalMemoryMb()
         {
             var mem = new MEMORYSTATUSEX { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MEMORYSTATUSEX>() };
             return GlobalMemoryStatusEx(ref mem) ? (long)(mem.ullTotalPhys / (1024 * 1024)) : 0;
+        }
+
+        public static long AvailablePhysicalMemoryMb()
+        {
+            var mem = new MEMORYSTATUSEX { dwLength = (uint)System.Runtime.InteropServices.Marshal.SizeOf<MEMORYSTATUSEX>() };
+            return GlobalMemoryStatusEx(ref mem) ? (long)(mem.ullAvailPhys / (1024 * 1024)) : 0;
         }
     }
 }

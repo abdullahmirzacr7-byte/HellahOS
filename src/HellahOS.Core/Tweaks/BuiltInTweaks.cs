@@ -9,6 +9,14 @@ namespace HellahOS.Core.Tweaks;
 /// </summary>
 public static class BuiltInTweaks
 {
+    /// <summary>المكتبة الكاملة: النواة الأصلية + المكتبة الثانية + تعديلات الأجهزة المتقدمة.</summary>
+    public static IReadOnlyList<TweakDefinition> Everything() =>
+    [
+        .. All(),
+        .. TweaksLibrary2.All(),
+        new GpuMsiModeTweak(),
+    ];
+
     public static IReadOnlyList<TweakDefinition> All() =>
     [
         // ==================== تحسين الألعاب (4.3) ====================
