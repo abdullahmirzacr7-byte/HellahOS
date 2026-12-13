@@ -1,0 +1,34 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{32A8BF1A-C5D1-41F0-8E03-EE028F35F123}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HellahOS.App", "src\HellahOS.App\HellahOS.App.csproj", "{8476B448-40B2-42AF-A52D-3B13BF5D4BE0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HellahOS.Core", "src\HellahOS.Core\HellahOS.Core.csproj", "{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{8476B448-40B2-42AF-A52D-3B13BF5D4BE0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{8476B448-40B2-42AF-A52D-3B13BF5D4BE0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{8476B448-40B2-42AF-A52D-3B13BF5D4BE0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{8476B448-40B2-42AF-A52D-3B13BF5D4BE0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{8476B448-40B2-42AF-A52D-3B13BF5D4BE0} = {32A8BF1A-C5D1-41F0-8E03-EE028F35F123}
+		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37} = {32A8BF1A-C5D1-41F0-8E03-EE028F35F123}
+	EndGlobalSection
+EndGlobal
