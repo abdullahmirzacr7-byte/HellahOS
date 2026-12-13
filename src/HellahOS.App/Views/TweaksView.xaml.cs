@@ -24,6 +24,40 @@ public partial class TweaksView : UserControl
 
     string Query => SearchBox?.Text ?? "";
 
+    /// <summary>«تطبيق الكل» مع نطاق الأمان المختار — تأكيد يعرض العدد قبل التنفيذ (القسم 10 و11).</summary>
+    async void ApplyAll_Click(object sender, RoutedEventArgs e)
+    {
+        var tweaks = HellahOS.Core.Tweaks.BuiltInTweaks.Everything().Where(t => t.Category == _category).ToList();
+        var maxSafety = ScopeCombo.SelectedIndex switch
+        {
+            1 => SafetyLevel.Moderate,
+            2 => SafetyLevel.Advanced,
+            _ => SafetyLevel.Safe,
+        };
+        string scopeName = ScopeCombo.SelectedIndex switch
+        {
+            1 => "الآمنة + المتوسطة",
+            2 => "كل التعديلات (شاملة المتقدمة)",
+            _ => "الآمنة فقط",
+        };
+        var (total, safe, moderate, advanced) = TweakEngine.CountBySafety(tweaks);
+
+        var confirm = MessageBox.Show(
+            $"سيتم تطبيق تعديلات «{CategoryTitle(_category)}» بالنطاق: {scopeName}\n\n" +
+            $"الآمنة: {safe} · المتوسطة: {moderate} · المتقدمة: {advanced}\n\n" +
+            "كل تعديل يُحفظ أصله أولًا ويمكن التراجع عنه لاحقًا من قسم النسخ الاحتياطي.\nمتابعة؟",
+            "تطبيق جماعي", MessageBoxButton.YesNo, MessageBoxImage.Question);
+        if (confirm != MessageBoxResult.Yes) return;
+
+        ApplyAllButton.IsEnabled = false;
+        var result = await System.Threading.Tasks.Task.Run(() => Engine.ApplyBatch(tweaks, maxSafety));
+        MessageBox.Show(result.Summary, "انتهى التطبيق الجماعي", MessageBoxButton.OK,
+            result.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+        ApplyAllButton.IsEnabled = true;
+        Refresh();
+    }
+
+
     public void Refresh()
     {
         if (TweaksPanel is null) return;

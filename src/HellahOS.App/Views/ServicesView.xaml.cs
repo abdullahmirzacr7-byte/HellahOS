@@ -36,19 +36,20 @@ public partial class ServicesView : UserControl
                           || s.DisplayName.Contains(filter, StringComparison.OrdinalIgnoreCase)
                           || s.Category.Contains(filter, StringComparison.OrdinalIgnoreCase)).ToList();
 
-        // عرض الخدمات المعروفة لدينا أولًا (أهمها للمستخدم) ثم البقية
-        foreach (var svc in shown.Where(s => s.Category != "خدمات Windows").Take(60))
-            ServicesPanel.Children.Add(BuildCard(svc));
+        // تجميع حسب التصنيف — بلا مجموعات "خدمات Windows" قبلها لتوفير المساحة
+        var groups = shown.GroupBy(s => s.Category)
+            .OrderByDescending(g => g.Key == "أساسية — محمية")
+            .ThenByDescending(g => g.Count());
 
-        var restCount = shown.Count(s => s.Category == "خدمات Windows");
-        if (restCount > 0)
+        foreach (var group in groups)
         {
-            var info = new TextBlock
-            {
-                Text = $"+ {restCount} خدمة إضافية غير مصنفة — ابحث بالاسم للوصول إليها",
-                FontSize = 12, Opacity = 0.5, Margin = new Thickness(0, 8, 0, 0), TextWrapping = TextWrapping.Wrap,
-            };
-            ServicesPanel.Children.Add(info);
+            var header = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 14, 0, 8) };
+            header.Children.Add(new TextBlock { Text = group.Key, FontSize = 15, FontWeight = FontWeights.Bold, Foreground = FindResource("PrimaryBrush") as System.Windows.Media.Brush });
+            header.Children.Add(new TextBlock { Text = $"  ({group.Count()})", FontSize = 12, Opacity = 0.6, VerticalAlignment = VerticalAlignment.Center });
+            ServicesPanel.Children.Add(new Border { Height = 1, Background = FindResource("CardBorderBrush") as System.Windows.Media.Brush, Margin = new Thickness(0, 0, 0, 8) });
+            ServicesPanel.Children.Add(header);
+
+            foreach (var svc in group) ServicesPanel.Children.Add(BuildCard(svc));
         }
     }
 
@@ -66,14 +67,17 @@ public partial class ServicesView : UserControl
         header.Children.Add(new TextBlock { Text = svc.DisplayName, FontSize = 14, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
         var statusBadge = new Border
         {
+            // شارات ملونة واضحة بدل الرمادي: أخضر يعمل / بنفسجي فاتح متوقف / أحمر معطّل
             Background = svc.Status == "Running"
-                ? new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x4C, 0xA8, 0x64))
-                : new System.Windows.Media.SolidColorBrush(System.Windows.Media.Color.FromRgb(0x60, 0x5A, 0x70)),
+                ? (System.Windows.Media.Brush)Application.Current.FindResource("SuccessBrush")
+                : svc.StartType == "Disabled"
+                    ? (System.Windows.Media.Brush)Application.Current.FindResource("DangerBrush")
+                    : (System.Windows.Media.Brush)Application.Current.FindResource("PrimarySoftBrush"),
             CornerRadius = new System.Windows.CornerRadius(6),
             Padding = new Thickness(8, 2, 8, 2),
             Margin = new Thickness(8, 0, 0, 0),
             VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = $"{svc.Status} · {svc.StartType}", FontSize = 10, Foreground = Brushes.White },
+            Child = new TextBlock { Text = $"{svc.Status} · {svc.StartType}", FontSize = 10, Foreground = Brushes.White, FontWeight = FontWeights.Medium },
         };
         header.Children.Add(statusBadge);
         if (svc.Category == "أساسية — محمية")
@@ -86,8 +90,15 @@ public partial class ServicesView : UserControl
         if (svc.Category != "أساسية — محمية")
         {
             var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 8, 0, 0) };
-            actions.Children.Add(MakeBtn("تعطيل", svc, System.ServiceProcess.ServiceStartMode.Disabled,
-                enabled: svc.SafeToDisable || svc.StartType != "Disabled"));
+            // زر التطبيق المعطّل بمعزل سبب: محمية / غير آمنة للمعطّل / هي الحالة الحالية
+            var canDisable = svc.SafeToDisable && svc.StartType != "Disabled";
+            var disableBtn = MakeBtn("تعطيل", svc, System.ServiceProcess.ServiceStartMode.Disabled,
+                enabled: canDisable);
+            if (!svc.SafeToDisable)
+                disableBtn.ToolTip = "هذه الخدمة ليست مناسبة للمعطّل (قد تؤثر على النظام) — مراجعة التوصية أعلاه.";
+            if (svc.Category == "أساسية — محمية")
+                disableBtn.ToolTip = "خدمة أساسية محمية من Hellah OS (قاعدة الأمان 14).";
+            actions.Children.Add(disableBtn);
             actions.Children.Add(MakeBtn("يدوي", svc, System.ServiceProcess.ServiceStartMode.Manual, enabled: true));
             actions.Children.Add(MakeBtn("تلقائي", svc, System.ServiceProcess.ServiceStartMode.Automatic, enabled: true));
             panel.Children.Add(actions);

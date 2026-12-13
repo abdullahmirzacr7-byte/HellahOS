@@ -5,6 +5,14 @@ using HellahOS.Core.SystemInfo;
 
 namespace HellahOS.Core.Engine;
 
+/// <summary>نتيجة تطبيق جماعي لعدة تعديلات.</summary>
+public record BatchResult(int Applied, int SkippedAlready, int Unsupported, int Failed, IReadOnlyList<string> Errors)
+{
+    public string Summary =>
+        $"تم التطبيق: {Applied} · مطبق مسبقًا (تخطي): {SkippedAlready} · غير مدعوم: {Unsupported} · فشل: {Failed}" +
+        (Errors.Count > 0 ? "\n\nتفاصيل الأخطاء:\n" + string.Join("\n", Errors.Take(5)) : "");
+}
+
 /// <summary>
 /// المحرك المركزي (القسم 6): يطبق آلية العمل التسع خطوات على كل تعديل:
 /// 1) قراءة الحالة الحالية  2) مقارنة  3) تحديد هل هو مطبق  4) فحص التوافق
@@ -126,6 +134,39 @@ public sealed class TweakEngine
         catch { return null; }
     }
 
+    /// <summary>
+    /// تطبيق مجموعة تعديلات ضمن سقف مستوى أمان محدد (القسم 10 و11):
+    /// المستخدم يختار النطاق — الآمنة فقط، أو حتى المتوسطة، أو الكل.
+    /// كل تعديل يمر بنفس خطوات المحرك التسع (نسخ احتياطي، تحقق، سجل) ويُتخطى المطبق مسبقًا.
+    /// </summary>
+    public BatchResult ApplyBatch(IEnumerable<TweakDefinition> tweaks, SafetyLevel maxSafety)
+    {
+        int applied = 0, skipped = 0, unsupported = 0, failed = 0;
+        var errors = new List<string>();
+
+        foreach (var tweak in tweaks.Where(t => t.Safety <= maxSafety))
+        {
+            var state = Inspect(tweak);
+            if (state is TweakState.Applied or TweakState.RequiresRestart) { skipped++; continue; }
+            if (state is TweakState.Unsupported) { unsupported++; continue; }
+
+            var result = Apply(tweak);
+            if (result.State is TweakState.Applied or TweakState.RequiresRestart) applied++;
+            else { failed++; errors.Add($"{tweak.Name}: {result.Message}"); }
+        }
+        return new BatchResult(applied, skipped, unsupported, failed, errors);
+    }
+
+    /// <summary>عدّ التعديلات حسب مستوى الأمان — لعرضه قبل التطبيق (القسم 11: اعرض ما سيتضمنه كل وضع أولًا).</summary>
+    public static (int Total, int Safe, int Moderate, int Advanced) CountBySafety(IEnumerable<TweakDefinition> tweaks)
+    {
+        var list = tweaks.ToList();
+        return (list.Count,
+            list.Count(t => t.Safety == SafetyLevel.Safe),
+            list.Count(t => t.Safety == SafetyLevel.Moderate),
+            list.Count(t => t.Safety == SafetyLevel.Advanced));
+    }
+
     void CreateBackup(TweakDefinition tweak)
     {
         try
@@ -147,9 +188,59 @@ public sealed class TweakEngine
         }
     }
 
+    /// <summary>
+    /// طبّق مجموعة تعديلات وفق مستوى (Safe/Moderate/Advanced) بضغطة زر.
+    /// كل تعديل يمر نفس خطوات المحرك (فحص → نسخة احتياطية → تطبيق → تحقق)،
+    /// ما يطبّق متقدمًا ولا يُعدّل Defender/Firewall، والنتائج مجمّعة لكل تعديل.
+    /// </summary>
+    public ApplyAllResult ApplyAll(IEnumerable<TweakDefinition> tweaks, TweakLevel level)
+    {
+        var results = new List<(TweakDefinition Tweak, TweakResult Result)>();
+        int skipped = 0;
+        foreach (var tweak in tweaks)
+        {
+            if ((int)tweak.Safety > (int)level)
+            {
+                results.Add((tweak, new TweakResult(TweakState.NotApplied,
+                    $"تجاوز مستوى التطبيق ({level}) — لم يُطبّق هذا التعديل.")));
+                skipped++;
+                continue;
+            }
+            var result = Apply(tweak);
+            results.Add((tweak, result));
+        }
+        return new ApplyAllResult(results.Count(r => r.Result.State is TweakState.Applied or TweakState.RequiresRestart),
+                                skipped, results.Count(r => r.Result.State == TweakState.Failed),
+                                results);
+    }
+
+    /// <summary>تصفية التعديلات حسب مستوى التطبيق.</summary>
+    public static IEnumerable<TweakDefinition> FilterByLevel(IEnumerable<TweakDefinition> tweaks, TweakLevel level) =>
+        tweaks.Where(t => (int)t.Safety <= (int)level);
+
+    /// <summary>تطبيق مجمع مع ملخص نصي جاهز للعرض (يستخدمه البودكاست/لوحة التحكم).</summary>
+    public BatchApplyResult ApplyBatch(IEnumerable<TweakDefinition> tweaks, TweakLevel level)
+    {
+        var r = ApplyAll(tweaks, level);
+        string summary = $"تم تطبيق {r.Applied} تعديلًا." +
+            (r.Skipped > 0 ? $" تجاوز {r.Skipped} تعديلًا حد المستوى المختار." : "") +
+            (r.Failed > 0 ? $" فشل {r.Failed} تعديلًا." : "") +
+            (r.RequiresRestart > 0 ? " بعض التعديلات تحتاج إعادة تشغيل." : "");
+        return new BatchApplyResult(r, summary);
+    }
+
     TweakResult LogAndReturn(TweakDefinition tweak, string action, TweakResult result)
     {
         _logger.Write(tweak.Id, tweak.Name, action, result.State, error: result.Message);
         return result;
     }
 }
+
+/// <summary>نتيجة التطبيق المجمع.</summary>
+public record ApplyAllResult(int Applied, int Skipped, int Failed, List<(TweakDefinition Tweak, TweakResult Result)> Results)
+{
+    public int RequiresRestart => Results.Count(r => r.Result.State == TweakState.RequiresRestart);
+}
+
+/// <summary>نتيجة التطبيق المجمع مع ملخص نصي.</summary>
+public record BatchApplyResult(ApplyAllResult Result, string Summary);

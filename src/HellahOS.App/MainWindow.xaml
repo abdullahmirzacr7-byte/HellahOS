@@ -27,7 +27,11 @@
 
         <!-- المحتوى -->
         <Border Grid.Column="1" Margin="16">
-            <ContentControl x:Name="ContentHost"/>
+            <Grid>
+                <!-- هالة بنفسجية خفيفة خلف المحتوى -->
+                <Rectangle Fill="{StaticResource GlowBrush}" IsHitTestVisible="False"/>
+                <ContentControl x:Name="ContentHost"/>
+            </Grid>
         </Border>
     </Grid>
 </Window>

@@ -10,13 +10,10 @@
         <TextBlock Grid.Row="0" Text="لوحة التحكم" FontSize="26" FontWeight="Bold" Margin="0,0,0,20"/>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <ItemsControl x:Name="CardsPanel">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <UniformGrid Columns="3"/>
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-            </ItemsControl>
+            <StackPanel x:Name="RootPanel">
+                <!-- بطاقات معلومات النظام -->
+                <UniformGrid x:Name="CardsPanel" Columns="3"/>
+            </StackPanel>
         </ScrollViewer>
     </Grid>
 </UserControl>

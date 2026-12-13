@@ -8,16 +8,59 @@ namespace HellahOS.App.Views;
 public partial class CleanupView : UserControl
 {
     readonly CleanupManager _manager = new();
+    Border? _bulkCard;
 
     public CleanupView()
     {
         InitializeComponent();
         Refresh();
+        AddBulkButton(); // الزر الشامل يظهر مرة واحدة أولًا
+    }
+
+    // ===== تطبيق شامل: تنظيف كل الفئات (بثلاث طبقات: بسيط/متوسط/كامل) =====
+    void AddBulkButton()
+    {
+        var bulkCard = new Border { Style = (Style)Application.Current.FindResource("ProfileCard"), Margin = new Thickness(0, 0, 0, 14) };
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock { Text = "تنظيف شامل بضغطة زر", FontSize = 16, FontWeight = FontWeights.Bold });
+        panel.Children.Add(new TextBlock { Text = "يجمع كل الفئات في رصيد واحد للتأييد: ملفات مؤقتة + كاش ألعاب + سلة المحذوفات. الملفات المقفولة تُتخطى.",
+            FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 10) });
+        var btn = new Button
+        {
+            Style = (Style)Application.Current.FindResource("MainButton"),
+            Content = "تنظيف الكل الآن",
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
+        };
+        btn.Click += (_, _) =>
+        {
+            var confirm = MessageBox.Show("سيتم تنظيف: مجلدات Temp، كاش DirectX، كاش التحديثات (Delivery Optimization)، وملفات المعاينة — مع سلة المحذوفات نهائيًا.\nهذا يحرر مساحة ويعيد بناء الكاش تلقائيًا. متابعة؟",
+                "تأكيد شامل", MessageBoxButton.YesNo, MessageBoxImage.Warning);
+            if (confirm != MessageBoxResult.Yes) return;
+            btn.IsEnabled = false;
+            var results = new List<CleanupResult>();
+            foreach (var cat in _manager.Analyze())
+            {
+                if (cat.Id == "recycle") continue; // السلة تُحذف خطوة منفصلة
+                results.Add(_manager.Clean(cat));
+            }
+            var bin = _manager.Clean(_manager.Analyze().First(c => c.Id == "recycle"));
+            results.Add(bin);
+            var total = results.Sum(r => r.FreedBytes);
+            MessageBox.Show($"تم تنظيف {results.Count(r => r.Success)} فئة.\nالمحررة: {total / 1024.0 / 1024.0:N1} MB",
+                "انتهى", MessageBoxButton.OK, MessageBoxImage.Information);
+            btn.IsEnabled = true;
+            Refresh();
+        };
+        panel.Children.Add(btn);
+        bulkCard.Child = panel;
+        _bulkCard = bulkCard;
+        CategoriesPanel.Children.Insert(0, bulkCard);
     }
 
     void Refresh()
     {
         CategoriesPanel.Children.Clear();
+        if (_bulkCard is not null) CategoriesPanel.Children.Insert(0, _bulkCard); // الزر الشامل يبقى دائمًا أعلى القائمة
         foreach (var cat in _manager.Analyze())
         {
             var card = new Border

@@ -3,15 +3,36 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- الهوية البصرية — القسم 9 من الوثيقة -->
+        <!-- الهوية البصرية — القسم 9 من الوثيقة (محدّثة: نصوص أوضح + شارات ملونة) -->
         <SolidColorBrush x:Key="BgBrush" Color="#17151D"/>
         <SolidColorBrush x:Key="PrimaryBrush" Color="#9666D8"/>
-        <SolidColorBrush x:Key="CardBrush" Color="#302B39"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#C5C1CC"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#1E1B26"/>
+        <SolidColorBrush x:Key="PrimarySoftBrush" Color="#5E3F8C"/>
+        <SolidColorBrush x:Key="CardBrush" Color="#2B2737"/>
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#4A3F66"/>
+        <SolidColorBrush x:Key="TextBrush" Color="#E2DEEC"/>
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#A79FC2"/>
+        <SolidColorBrush x:Key="SidebarBrush" Color="#1D1A27"/>
+
+        <!-- ألوان الحالة الواضحة: يعمل/يدوي/معطّل -->
+        <SolidColorBrush x:Key="SuccessBrush" Color="#4CD080"/>
+        <SolidColorBrush x:Key="WarningBrush" Color="#E8B34B"/>
+        <SolidColorBrush x:Key="DangerBrush" Color="#E06060"/>
+        <SolidColorBrush x:Key="InfoBrush" Color="#7B9CE8"/>
+
+        <!-- خلفية مزخرفة: تدرج بنفسجي ناعم مع هالتين خفيفتين -->
+        <LinearGradientBrush x:Key="WindowBgBrush" StartPoint="0,0" EndPoint="1,1">
+            <GradientStop Color="#1A1724" Offset="0"/>
+            <GradientStop Color="#17151D" Offset="0.5"/>
+            <GradientStop Color="#221C33" Offset="1"/>
+        </LinearGradientBrush>
+        <RadialGradientBrush x:Key="GlowBrush" GradientOrigin="0.15,0.1" Center="0.15,0.1"
+                             RadiusX="0.9" RadiusY="0.9" Opacity="0.35">
+            <GradientStop Color="#9666D8" Offset="0"/>
+            <GradientStop Color="Transparent" Offset="1"/>
+        </RadialGradientBrush>
 
         <Style TargetType="Window">
-            <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+            <Setter Property="Background" Value="{StaticResource WindowBgBrush}"/>
             <Setter Property="FontFamily" Value="Segoe UI"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
         </Style>
@@ -71,8 +92,20 @@
 
         <Style x:Key="CardBorder" TargetType="Border">
             <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="CornerRadius" Value="12"/>
             <Setter Property="Padding" Value="16"/>
+        </Style>
+
+        <!-- بطاقة بارزة للوضع الجماعي (بسيط/متوسط/احترافي) -->
+        <Style x:Key="ProfileCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
+            <Setter Property="Padding" Value="20"/>
+            <Setter Property="Effect">
+                <Setter.Value>
+                    <DropShadowEffect Color="#9666D8" BlurRadius="24" ShadowDepth="0" Opacity="0.25"/>
+                </Setter.Value>
+            </Setter>
         </Style>
     </Application.Resources>
 </Application>
