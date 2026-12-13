@@ -44,11 +44,27 @@ public class ServicesManager
 
     public List<ServiceInfo> GetAll()
     {
+        // استعلام WMI واحد لكل الخدمات — استعلام لكل خدمة يعلّق الواجهة (درس من اختبار حقيقي)
         var list = new List<ServiceInfo>();
+        var wmi = new Dictionary<string, (string Desc, string State, string StartMode)>(StringComparer.OrdinalIgnoreCase);
+        try
+        {
+            using var searcher = new System.Management.ManagementObjectSearcher(
+                "root\\CIMV2", "SELECT Name, Description, State, StartMode FROM Win32_Service");
+            foreach (var mo in searcher.Get())
+            {
+                var name = mo["Name"]?.ToString();
+                if (name is null) continue;
+                wmi[name] = (mo["Description"]?.ToString() ?? "",
+                             mo["State"]?.ToString() ?? "",
+                             mo["StartMode"]?.ToString() ?? "");
+            }
+        }
+        catch { }
+
         foreach (var sc in System.ServiceProcess.ServiceController.GetServices())
         {
-            // الوصف غير متاح عبر ServiceController في .NET 8 — نجلب الموصوف من WMI عند الحاجة عبر GetDescription
-            var desc = GetServiceDescription(sc.ServiceName);
+            var desc = wmi.TryGetValue(sc.ServiceName, out var w) ? w.Desc : "";
 
             var (category, rec, safeToDisable) = Known.TryGetValue(sc.ServiceName, out var k)
                 ? k
@@ -102,7 +118,7 @@ public class ServicesManager
         catch (Exception ex) { return (false, ex.Message); }
     }
 
-    /// <summary>جلب وصف خدمة من WMI.</summary>
+    /// <summary>جلب وصف خدمة من WMI (لم يعد مستخدمًا في GetAll — بقي للأدوات الفردية).</summary>
     static string GetServiceDescription(string serviceName)
     {
         try

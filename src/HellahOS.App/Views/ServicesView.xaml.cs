@@ -14,7 +14,15 @@ public partial class ServicesView : UserControl
     public ServicesView()
     {
         InitializeComponent();
-        Loaded += (_, _) => { if (_all.Count == 0) Refresh(); };
+        Loaded += async (_, _) =>
+        {
+            if (_all.Count > 0) return;
+            // التحميل في خيط منفصل حتى لا تتجمد الواجهة (WMI قد يأخذ ثوانيًا)
+            ServicesPanel.Children.Add(new TextBlock { Text = "جارٍ تحميل الخدمات...", FontSize = 13, Opacity = 0.6, Margin = new Thickness(0, 8, 0, 8) });
+            _all = await System.Threading.Tasks.Task.Run(() => _manager.GetAll());
+            ServicesPanel.Children.Clear();
+            Refresh(SearchBox.Text);
+        };
     }
 
     void Refresh(string filter = "")
