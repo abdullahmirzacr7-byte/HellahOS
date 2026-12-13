@@ -9,6 +9,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HellahOS.App", "src\HellahO
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HellahOS.Core", "src\HellahOS.Core\HellahOS.Core.csproj", "{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{37DDB30E-8BFC-4BA9-87BE-2063CF04B615}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HellahOS.Core.Tests", "tests\HellahOS.Core.Tests\HellahOS.Core.Tests.csproj", "{202BDBAF-5B45-4965-897D-683969938F08}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -26,9 +30,14 @@ Global
 		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37}.Release|Any CPU.Build.0 = Release|Any CPU
+		{202BDBAF-5B45-4965-897D-683969938F08}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{202BDBAF-5B45-4965-897D-683969938F08}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{202BDBAF-5B45-4965-897D-683969938F08}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{202BDBAF-5B45-4965-897D-683969938F08}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{8476B448-40B2-42AF-A52D-3B13BF5D4BE0} = {32A8BF1A-C5D1-41F0-8E03-EE028F35F123}
 		{2E9FDB11-9128-4CBB-A6D2-2CBAE3BB4B37} = {32A8BF1A-C5D1-41F0-8E03-EE028F35F123}
+		{202BDBAF-5B45-4965-897D-683969938F08} = {37DDB30E-8BFC-4BA9-87BE-2063CF04B615}
 	EndGlobalSection
 EndGlobal
