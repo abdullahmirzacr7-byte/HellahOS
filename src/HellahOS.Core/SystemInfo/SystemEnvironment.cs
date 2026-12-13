@@ -25,6 +25,11 @@ public sealed class SystemEnvironment
                 ver = key.GetValue("ProductName") as string ?? Environment.OSVersion.VersionString;
                 arch = key.GetValue("DISPLAYVERSION") as string ?? key.GetValue("ReleaseId") as string ?? "";
                 int.TryParse(key.GetValue("CurrentBuildNumber") as string, out build);
+
+                // Registry يكتب "Windows 10 Pro" حتى على Windows 11 — خطأ معروف لم تصححه Microsoft.
+                // التمييز الصحيح: Build >= 22000 يعني Windows 11.
+                if (build >= 22000 && ver.Contains("Windows 10"))
+                    ver = ver.Replace("Windows 10", "Windows 11");
             }
         }
         catch { ver = Environment.OSVersion.VersionString; }
