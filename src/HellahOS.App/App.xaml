@@ -3,83 +3,79 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              StartupUri="MainWindow.xaml">
     <Application.Resources>
-        <!-- الهوية البصرية — القسم 9 من الوثيقة (محدّثة: نصوص أوضح + شارات ملونة) -->
-        <SolidColorBrush x:Key="BgBrush" Color="#17151D"/>
-        <SolidColorBrush x:Key="PrimaryBrush" Color="#9666D8"/>
-        <SolidColorBrush x:Key="PrimarySoftBrush" Color="#5E3F8C"/>
-        <SolidColorBrush x:Key="CardBrush" Color="#2B2737"/>
-        <SolidColorBrush x:Key="CardBorderBrush" Color="#4A3F66"/>
-        <SolidColorBrush x:Key="TextBrush" Color="#E2DEEC"/>
-        <SolidColorBrush x:Key="MutedTextBrush" Color="#A79FC2"/>
-        <SolidColorBrush x:Key="SidebarBrush" Color="#1D1A27"/>
 
-        <!-- ألوان الحالة الواضحة: يعمل/يدوي/معطّل -->
-        <SolidColorBrush x:Key="SuccessBrush" Color="#4CD080"/>
-        <SolidColorBrush x:Key="WarningBrush" Color="#E8B34B"/>
-        <SolidColorBrush x:Key="DangerBrush" Color="#E06060"/>
-        <SolidColorBrush x:Key="InfoBrush" Color="#7B9CE8"/>
+        <!-- ============ Hellah Design System v2 ============
+             واحدة اللون (بنفسجي) + نيترال داكن. بدون تدرجات زخرفية. -->
+        <SolidColorBrush x:Key="BgBrush"        Color="#0F0D16"/>
+        <SolidColorBrush x:Key="SidebarBrush"   Color="#14111C"/>
+        <SolidColorBrush x:Key="CardBrush"      Color="#1B1725"/>
+        <SolidColorBrush x:Key="CardHoverBrush" Color="#221D31"/>
+        <SolidColorBrush x:Key="BorderBrush"    Color="#2A2438"/>
+        <SolidColorBrush x:Key="BorderStrong"   Color="#3B3252"/>
+        <SolidColorBrush x:Key="TextBrush"      Color="#E9E6F2"/>
+        <SolidColorBrush x:Key="MutedTextBrush" Color="#9B93AB"/>
+        <SolidColorBrush x:Key="FaintTextBrush" Color="#6F6884"/>
+        <SolidColorBrush x:Key="PrimaryBrush"   Color="#9666D8"/>
+        <SolidColorBrush x:Key="PrimaryHover"   Color="#A779E4"/>
+        <SolidColorBrush x:Key="AccentText"     Color="#B48CFF"/>
+        <SolidColorBrush x:Key="AccentSoft"     Color="#2C2244"/>
+        <SolidColorBrush x:Key="SuccessBrush"   Color="#4FB27A"/>
+        <SolidColorBrush x:Key="WarningBrush"   Color="#D9A24F"/>
+        <SolidColorBrush x:Key="DangerBrush"    Color="#E06B6B"/>
+        <SolidColorBrush x:Key="InfoBrush"      Color="#6FA8E8"/>
 
-        <!-- خلفية مزخرفة: تدرج بنفسجي ناعم مع هالتين خفيفتين -->
-        <LinearGradientBrush x:Key="WindowBgBrush" StartPoint="0,0" EndPoint="1,1">
-            <GradientStop Color="#1A1724" Offset="0"/>
-            <GradientStop Color="#17151D" Offset="0.5"/>
-            <GradientStop Color="#221C33" Offset="1"/>
-        </LinearGradientBrush>
-        <RadialGradientBrush x:Key="GlowBrush" GradientOrigin="0.15,0.1" Center="0.15,0.1"
-                             RadiusX="0.9" RadiusY="0.9" Opacity="0.35">
-            <GradientStop Color="#9666D8" Offset="0"/>
-            <GradientStop Color="Transparent" Offset="1"/>
-        </RadialGradientBrush>
-
-        <Style TargetType="Window">
-            <Setter Property="Background" Value="{StaticResource WindowBgBrush}"/>
-            <Setter Property="FontFamily" Value="Segoe UI"/>
+        <!-- ============ عناصر نصية ============ -->
+        <Style x:Key="PageTitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="22"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="PageSubtitle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+            <Setter Property="Margin" Value="0,6,0,0"/>
+        </Style>
+        <Style x:Key="MetaText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
+        </Style>
+        <Style x:Key="BodyText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="TextWrapping" Value="Wrap"/>
         </Style>
 
-        <Style x:Key="NavButton" TargetType="Button">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
-            <Setter Property="Padding" Value="14,9"/>
-            <Setter Property="HorizontalContentAlignment" Value="Left"/>
-            <Setter Property="BorderThickness" Value="0"/>
-            <Setter Property="Cursor" Value="Hand"/>
-            <Setter Property="Template">
-                <Setter.Value>
-                    <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="8"
-                                Padding="{TemplateBinding Padding}">
-                            <ContentPresenter VerticalAlignment="Center"/>
-                        </Border>
-                        <ControlTemplate.Triggers>
-                            <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#3A3450"/>
-                            </Trigger>
-                            <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="{StaticResource PrimaryBrush}"/>
-                            </Trigger>
-                        </ControlTemplate.Triggers>
-                    </ControlTemplate>
-                </Setter.Value>
-            </Setter>
+        <!-- ============ بطاقة ============ -->
+        <Style x:Key="Card" TargetType="Border">
+            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderBrush}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="CornerRadius" Value="10"/>
+            <Setter Property="Padding" Value="16"/>
         </Style>
 
-        <Style x:Key="MainButton" TargetType="Button">
+        <!-- ============ أزرار ============ -->
+        <Style x:Key="PrimaryButton" TargetType="Button">
             <Setter Property="Background" Value="{StaticResource PrimaryBrush}"/>
             <Setter Property="Foreground" Value="#FFFFFF"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
             <Setter Property="Padding" Value="16,8"/>
             <Setter Property="BorderThickness" Value="0"/>
             <Setter Property="Cursor" Value="Hand"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
-                        <Border x:Name="bd" Background="{TemplateBinding Background}"
-                                CornerRadius="8" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
                             <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Opacity" Value="0.85"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource PrimaryHover}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="bd" Property="Opacity" Value="0.4"/>
@@ -90,22 +86,113 @@
             </Setter>
         </Style>
 
-        <Style x:Key="CardBorder" TargetType="Border">
-            <Setter Property="Background" Value="{StaticResource CardBrush}"/>
-            <Setter Property="BorderBrush" Value="{StaticResource CardBorderBrush}"/>
+        <Style x:Key="SecondaryButton" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="14,7"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
             <Setter Property="BorderThickness" Value="1"/>
-            <Setter Property="CornerRadius" Value="12"/>
-            <Setter Property="Padding" Value="16"/>
-        </Style>
-
-        <!-- بطاقة بارزة للوضع الجماعي (بسيط/متوسط/احترافي) -->
-        <Style x:Key="ProfileCard" TargetType="Border" BasedOn="{StaticResource CardBorder}">
-            <Setter Property="Padding" Value="20"/>
-            <Setter Property="Effect">
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
                 <Setter.Value>
-                    <DropShadowEffect Color="#9666D8" BlurRadius="24" ShadowDepth="0" Opacity="0.25"/>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7"
+                                BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource CardHoverBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsEnabled" Value="False">
+                                <Setter TargetName="bd" Property="Opacity" Value="0.35"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
                 </Setter.Value>
             </Setter>
+        </Style>
+
+        <Style x:Key="SmallButton" TargetType="Button" BasedOn="{StaticResource SecondaryButton}">
+            <Setter Property="FontSize" Value="11.5"/>
+            <Setter Property="Padding" Value="10,5"/>
+        </Style>
+
+        <!-- ============ شارات الحالة ============ -->
+        <Style x:Key="Chip" TargetType="Border">
+            <Setter Property="CornerRadius" Value="999"/>
+            <Setter Property="Padding" Value="9,3"/>
+            <Setter Property="HorizontalAlignment" Value="Left"/>
+        </Style>
+        <Style x:Key="ChipText" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="10.5"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+        </Style>
+
+        <!-- ============ القائمة الجانبية ============ -->
+        <Style x:Key="NavItem" TargetType="Button">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="Foreground" Value="{StaticResource MutedTextBrush}"/>
+            <Setter Property="FontSize" Value="13"/>
+            <Setter Property="Padding" Value="12,8"/>
+            <Setter Property="BorderThickness" Value="0"/>
+            <Setter Property="HorizontalContentAlignment" Value="Left"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="bd" Background="{TemplateBinding Background}" CornerRadius="7"
+                                Padding="{TemplateBinding Padding}">
+                            <ContentPresenter VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="#201B2E"/>
+                                <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource AccentSoft}"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- مفاتيح توافق (اختصارات لنفس التنسيقات) -->
+        <Style x:Key="CardBorder" TargetType="Border" BasedOn="{StaticResource Card}"/>
+        <Style x:Key="ProfileCard" TargetType="Border" BasedOn="{StaticResource Card}"/>
+        <SolidColorBrush x:Key="CardBorderBrush" Color="#2A2438"/>
+        <SolidColorBrush x:Key="PrimarySoftBrush" Color="#2C2244"/>
+        <Style x:Key="MainButton" TargetType="Button" BasedOn="{StaticResource PrimaryButton}"/>
+
+        <!-- مفتاح قديم للتوافق -->
+        <Style x:Key="NavButton" TargetType="Button" BasedOn="{StaticResource NavItem}"/>
+
+        <Style TargetType="Window">
+            <Setter Property="Background" Value="{StaticResource BgBrush}"/>
+            <Setter Property="FontFamily" Value="Segoe UI Variable, Segoe UI, sans-serif"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        </Style>
+
+        <Style TargetType="ComboBox">
+            <Setter Property="Background" Value="#1E1A28"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+            <Setter Property="FontSize" Value="12.5"/>
+            <Setter Property="Padding" Value="8,4"/>
+            <Setter Property="VerticalContentAlignment" Value="Center"/>
+        </Style>
+
+        <Style TargetType="TextBox">
+            <Setter Property="Background" Value="#1E1A28"/>
+            <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+            <Setter Property="BorderBrush" Value="{StaticResource BorderStrong}"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="FontSize" Value="12.5"/>
         </Style>
     </Application.Resources>
 </Application>

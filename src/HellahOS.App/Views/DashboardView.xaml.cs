@@ -7,7 +7,7 @@ using HellahOS.Core.SystemInfo;
 
 namespace HellahOS.App.Views;
 
-/// <summary>لوحة التحكم — القسم 4.1 من الوثيقة.</summary>
+/// <summary>لوحة التحكم — القسم 4.1. تصميم Monitor: كثافة معلومات + فعل واحد واضح.</summary>
 public partial class DashboardView : UserControl
 {
     public DashboardView()
@@ -17,107 +17,128 @@ public partial class DashboardView : UserControl
         var env = SystemEnvironment.Detect();
         var engine = new TweakEngine();
         var allTweaks = HellahOS.Core.Tweaks.BuiltInTweaks.Everything();
-        int applied = 0, total = 0;
+        int applied = 0;
         foreach (var t in allTweaks)
-        {
-            total++;
-            if (engine.Inspect(t) == HellahOS.Core.Models.TweakState.Applied) applied++;
-        }
+            if (engine.Inspect(t) == TweakState.Applied) applied++;
 
-        // إحصاءات حية (فكرة مقتبسة من أدوات التحسين الحديثة)
         var (cpuLoad, ramAvailMb) = ReadLiveStats();
         var drive = new System.IO.DriveInfo("C");
         string gpu = ReadGpuName();
 
-        var cards = new (string Title, string Value)[]
+        RootPanel.Children.Add(SpecSection("بيانات الجهاز", new (string, string)[]
         {
-            ("إصدار Windows", env.WindowsVersion),
-            ("رقم الإصدار (Build)", env.Build.ToString()),
+            ("Windows", $"{env.WindowsVersion} · Build {env.Build}"),
             ("بنية النظام", env.Architecture),
-            ("المعالج", System.Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "غير معروف"),
+            ("المعالج", Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER") ?? "غير معروف"),
             ("كرت الشاشة", gpu),
-            ("الذاكرة RAM", $"{env.TotalRamMb:N0} MB (متاح الآن {ramAvailMb:N0} MB)"),
-            ("استخدام المعالج الآن", $"{cpuLoad}%"),
-            ("التخزين C:", $"{drive.TotalFreeSpace / 1024.0 / 1024 / 1024:N0} GB متاحة من {drive.TotalSize / 1024.0 / 1024 / 1024:N0} GB"),
-            ("صلاحيات المسؤول", env.IsAdmin ? "متوفرة" : "غير متوفرة — بعض التعديلات معطلة"),
+            ("الذاكرة", $"{env.TotalRamMb:N0} MB · متاح الآن {ramAvailMb:N0} MB"),
+            ("المعالج الآن", $"{cpuLoad}%"),
+            ("التخزين C:", $"{drive.TotalFreeSpace / 1024.0 / 1024 / 1024:N0} GB من {drive.TotalSize / 1024.0 / 1024 / 1024:N0} GB"),
+            ("صلاحيات المسؤول", env.IsAdmin ? "مفعّلة" : "غير مفعّلة — بعض التعديلات معطلة"),
             ("خطة الطاقة", ReadActivePowerPlan()),
-            ("التعديلات المطبقة", $"{applied} من {total}"),
-        };
+            ("التعديلات المطبقة", $"{applied} من {allTweaks.Count}"),
+        }));
 
-        foreach (var (title, value) in cards)
+        RootPanel.Children.Add(BulkApplySection(allTweaks, engine));
+    }
+
+    /// <summary>قسم معلومات: صفوف (تسمية جانبية، قيمة موازية) داخل بطاقة واحدة.</summary>
+    Border SpecSection(string title, (string Label, string Value)[] rows)
+    {
+        var card = new Border { Style = (Style)Application.Current.FindResource("Card"), Margin = new Thickness(0, 14, 0, 18) };
+        var panel = new StackPanel();
+
+        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 10) };
+        header.Children.Add(new TextBlock { Text = title, Style = (Style)Application.Current.FindResource("PageSubtitle"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = (Brush)Application.Current.FindResource("TextBrush") });
+        panel.Children.Add(header);
+
+        foreach (var (label, value) in rows)
         {
-            var border = new Border { Style = (Style)Application.Current.FindResource("CardBorder"), Margin = new Thickness(0, 0, 0, 12) };
-            var panel = new StackPanel();
-            panel.Children.Add(new TextBlock { Text = title, FontSize = 12, Opacity = 0.6, Margin = new Thickness(0, 0, 0, 6) });
-            panel.Children.Add(new TextBlock { Text = value, FontSize = 15, TextWrapping = TextWrapping.Wrap });
-            border.Child = panel;
-            CardsPanel.Children.Add(border);
+            var row = new Grid { Margin = new Thickness(0, 7, 0, 7) };
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(180, GridUnitType.Auto) });
+            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+
+            row.Children.Add(new TextBlock { Text = label, Style = (Style)Application.Current.FindResource("MetaText") });
+            var valueText = new TextBlock
+            {
+                Text = value,
+                FontSize = 13,
+                HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+                TextWrapping = TextWrapping.Wrap,
+                Margin = new Thickness(0, 0, 0, 0),
+            };
+            valueText.SetValue(Grid.ColumnProperty, 1);
+            row.Children.Add(valueText);
+
+            panel.Children.Add(row);
+            panel.Children.Add(new Border { Height = 1, Background = (Brush)Application.Current.FindResource("BorderBrush"), Margin = new Thickness(0, 7, 0, 7) });
         }
 
-        // ===== الأوضاع الجماعية: بسيط / متوسط / احترافي (طلب المستخدم + القسم 11) =====
-        var section = new StackPanel { Margin = new Thickness(0, 16, 0, 0) };
-        section.Children.Add(new TextBlock { Text = "تطبيق شامل بضغطة زر", FontSize = 20, FontWeight = FontWeights.Bold, Margin = new Thickness(0, 0, 0, 4) });
-        section.Children.Add(new TextBlock { Text = "يطبق كل التعديلات المناسبة للمستوى الذي تختاره — يمكنك التراجع عن أي تعديل لاحقًا.", FontSize = 12, Opacity = 0.6, Margin = new Thickness(0, 0, 0, 12), TextWrapping = TextWrapping.Wrap });
+        card.Child = panel;
+        return card;
+    }
 
-        var profilesRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 0, 8, 0) };
-        var batchEngine = new TweakEngine();
-        var allTweaksList = HellahOS.Core.Tweaks.BuiltInTweaks.Everything();
+    /// <summary>قسم التطبيق الشامل: ثلاثة أزرار مستوى + شرح.</summary>
+    Border BulkApplySection(IReadOnlyList<TweakDefinition> tweaks, TweakEngine engine)
+    {
+        var card = new Border { Style = (Style)Application.Current.FindResource("Card"), Margin = new Thickness(0, 0, 0, 8) };
+        var panel = new StackPanel();
 
-        var profiles = new (string Name, string Desc, SafetyLevel Max, string Accent)[]
+        var header = new StackPanel { Margin = new Thickness(0, 0, 0, 4) };
+        header.Children.Add(new TextBlock { Text = "تطبيق شامل بضغطة زر", Style = (Style)Application.Current.FindResource("PageSubtitle"), FontSize = 14, FontWeight = FontWeights.SemiBold, Foreground = (Brush)Application.Current.FindResource("TextBrush") });
+        panel.Children.Add(header);
+        panel.Children.Add(new TextBlock
         {
-            ("بسيط", "التعديلات الآمنة فقط — مناسبة لأي جهاز، بدون مخاطرة.", HellahOS.Core.Models.SafetyLevel.Safe, "#4CD080"),
-            ("متوسط", "الآمنة + المتوسطة — توازن بين الأداء والسلامة.", HellahOS.Core.Models.SafetyLevel.Moderate, "#E8B34B"),
-            ("احترافي", "كل التعديلات شاملة المتقدمة — لمستخدمي الألعاب التنافسية.", HellahOS.Core.Models.SafetyLevel.Advanced, "#E06060"),
+            Text = "اختر مستوى التطبيق — يطبق التعديلات المناسبة له فقط. كل تعديل يُحفظ أصله ويمكن التراجع عنه.",
+            Style = (Style)Application.Current.FindResource("MetaText"), Margin = new Thickness(0, 0, 0, 12),
+        });
+
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        ApplyLevelButton(row, "بسيط", "آمن فقط", SafetyLevel.Safe, tweaks, engine, brush: (Brush)Application.Current.FindResource("SuccessBrush"));
+        ApplyLevelButton(row, "متوسط", "آمن + متوسط", SafetyLevel.Moderate, tweaks, engine, brush: (Brush)Application.Current.FindResource("WarningBrush"));
+        ApplyLevelButton(row, "احترافي", "شامل المتقدمة", SafetyLevel.Advanced, tweaks, engine, brush: (Brush)Application.Current.FindResource("DangerBrush"));
+
+        panel.Children.Add(row);
+        card.Child = panel;
+        return card;
+    }
+
+    void ApplyLevelButton(StackPanel row, string name, string desc, SafetyLevel level,
+        IReadOnlyList<TweakDefinition> tweaks, TweakEngine engine, Brush brush)
+    {
+        int count = tweaks.Count(t => t.Safety <= level);
+
+        var btn = new Button
+        {
+            Style = (Style)Application.Current.FindResource("SecondaryButton"),
+            Padding = new Thickness(14, 10, 14, 10),
+            Margin = new Thickness(0, 0, 10, 0),
         };
-
-        foreach (var (name, desc, maxSafety, accent) in profiles)
+        var panel = new StackPanel();
+        var top = new StackPanel { Orientation = Orientation.Horizontal };
+        top.Children.Add(new Border
         {
-            var card = new Border
-            {
-                Style = (Style)Application.Current.FindResource("ProfileCard"),
-                Margin = new Thickness(0, 0, 12, 0),
-            };
-            var panel = new StackPanel();
-            var header = new StackPanel { Orientation = Orientation.Horizontal };
-            header.Children.Add(new Border
-            {
-                Background = new SolidColorBrush((Color)ColorConverter.ConvertFromString(accent)),
-                CornerRadius = new CornerRadius(6), Padding = new Thickness(10, 2, 10, 2),
-                VerticalAlignment = VerticalAlignment.Center,
-                Child = new TextBlock { Text = name, FontSize = 14, FontWeight = FontWeights.Bold, Foreground = Brushes.White },
-            });
-            panel.Children.Add(header);
-            panel.Children.Add(new TextBlock { Text = desc, FontSize = 11.5, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), MinHeight = 48 });
+            Background = brush, CornerRadius = new CornerRadius(999), Width = 8, Height = 8,
+            VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 8, 0),
+        });
+        top.Children.Add(new TextBlock { Text = name, FontSize = 13, FontWeight = FontWeights.SemiBold, Foreground = (Brush)Application.Current.FindResource("TextBrush") });
+        panel.Children.Add(top);
+        panel.Children.Add(new TextBlock { Text = $"{desc} · {count} تعديلًا", Style = (Style)Application.Current.FindResource("MetaText"), Margin = new Thickness(0, 4, 0, 0) });
+        btn.Content = panel;
 
-            int inScope = allTweaksList.Count(t => t.Safety <= maxSafety);
-            panel.Children.Add(new TextBlock { Text = $"يشمل {inScope} تعديلًا", FontSize = 11, Opacity = 0.55, Margin = new Thickness(0, 6, 0, 10) });
-
-            var applyBtn = new Button
-            {
-                Style = (Style)Application.Current.FindResource("MainButton"),
-                Content = "تطبيق",
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Stretch,
-            };
-            var chosen = maxSafety; var chosenName = name;
-            applyBtn.Click += async (_, _) =>
-            {
-                var confirm = MessageBox.Show(
-                    $"سيتم تطبيق مستوى «{chosenName}» على {allTweaksList.Count(t => t.Safety <= chosen)} تعديلًا عبر كل الأقسام.\n" +
-                    "كل تعديل يُحفظ أصله قبل التغيير ويمكن التراجع عنه.\nمتابعة؟",
-                    "تطبيق شامل", MessageBoxButton.YesNo, MessageBoxImage.Question);
-                if (confirm != MessageBoxResult.Yes) return;
-                applyBtn.IsEnabled = false;
-                var result = await System.Threading.Tasks.Task.Run(() => batchEngine.ApplyBatch(allTweaksList, chosen));
-                MessageBox.Show(result.Summary, "انتهى التطبيق الشامل", MessageBoxButton.OK,
-                    result.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
-                applyBtn.IsEnabled = true;
-            };
-            panel.Children.Add(applyBtn);
-            card.Child = panel;
-            profilesRow.Children.Add(card);
-        }
-        section.Children.Add(profilesRow);
-        RootPanel.Children.Add(section);
+        btn.Click += async (_, _) =>
+        {
+            var confirm = MessageBox.Show(
+                $"سيتم تطبيق مستوى «{name}» على {count} تعديلًا عبر كل الأقسام.\nكل تعديل يُحفظ أصله قبل التغيير ويمكن التراجع عنه.\nمتابعة؟",
+                "تطبيق شامل", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (confirm != MessageBoxResult.Yes) return;
+            btn.IsEnabled = false;
+            var result = await System.Threading.Tasks.Task.Run(() => engine.ApplyBatch(tweaks, level));
+            MessageBox.Show(result.Summary, "انتهى التطبيق الشامل", MessageBoxButton.OK,
+                result.Failed > 0 ? MessageBoxImage.Warning : MessageBoxImage.Information);
+            btn.IsEnabled = true;
+        };
+        row.Children.Add(btn);
     }
 
     static string ReadActivePowerPlan()
@@ -135,17 +156,14 @@ public partial class DashboardView : UserControl
         catch { return "غير معروفة"; }
     }
 
-    /// <summary>قراءة حمل المعالج والذاكرة المتاحة الآن — عبر WMI وGlobalMemoryStatusEx.</summary>
     static (int CpuLoad, long RamAvailMb) ReadLiveStats()
     {
         int cpuLoad = 0;
         long ramAvail = 0;
         try
         {
-            using var searcher = new System.Management.ManagementObjectSearcher(
-                "SELECT LoadPercentage FROM Win32_Processor");
-            foreach (var mo in searcher.Get())
-            { cpuLoad = Convert.ToInt32(mo["LoadPercentage"] ?? 0); break; }
+            using var searcher = new System.Management.ManagementObjectSearcher("SELECT LoadPercentage FROM Win32_Processor");
+            foreach (var mo in searcher.Get()) { cpuLoad = Convert.ToInt32(mo["LoadPercentage"] ?? 0); break; }
         }
         catch { }
         try { ramAvail = Microsoft.VisualBasic.Devices.ComputerInfoFallback.AvailablePhysicalMemoryMb(); }
@@ -153,15 +171,12 @@ public partial class DashboardView : UserControl
         return (cpuLoad, ramAvail);
     }
 
-    /// <summary>اسم كرت الشاشة من WMI.</summary>
     static string ReadGpuName()
     {
         try
         {
-            using var searcher = new System.Management.ManagementObjectSearcher(
-                "SELECT Name FROM Win32_VideoController");
-            foreach (var mo in searcher.Get())
-                return mo["Name"]?.ToString() ?? "غير معروف";
+            using var searcher = new System.Management.ManagementObjectSearcher("SELECT Name FROM Win32_VideoController");
+            foreach (var mo in searcher.Get()) return mo["Name"]?.ToString() ?? "غير معروف";
         }
         catch { }
         return "غير معروف";

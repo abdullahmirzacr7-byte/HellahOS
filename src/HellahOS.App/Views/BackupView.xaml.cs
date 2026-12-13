@@ -31,7 +31,7 @@ public partial class BackupView : UserControl
 
         var rpBtn = new Button
         {
-            Style = (Style)Application.Current.FindResource("MainButton"),
+            Style = (Style)Application.Current.FindResource("PrimaryButton"),
             Content = "إنشاء نقطة استعادة الآن",
             Margin = new Thickness(0, 10, 0, 0),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
@@ -69,7 +69,7 @@ public partial class BackupView : UserControl
             row.Children.Add(new TextBlock { Text = $"✔ {tweak.Name}", FontSize = 12, VerticalAlignment = VerticalAlignment.Center });
             var revertBtn = new Button
             {
-                Style = (Style)Application.Current.FindResource("MainButton"),
+                Style = (Style)Application.Current.FindResource("PrimaryButton"),
                 Content = "تراجع",
                 Padding = new Thickness(10, 4, 10, 4),
                 Margin = new Thickness(12, 0, 0, 0),
@@ -97,7 +97,7 @@ public partial class BackupView : UserControl
 
         var exportBtn = new Button
         {
-            Style = (Style)Application.Current.FindResource("MainButton"),
+            Style = (Style)Application.Current.FindResource("PrimaryButton"),
             Content = "تصدير سجل العمليات (JSON)",
             Margin = new Thickness(0, 10, 0, 0),
             HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
@@ -121,7 +121,7 @@ public partial class BackupView : UserControl
 
     static Border Card() => new()
     {
-        Style = (Style)Application.Current.FindResource("CardBorder"),
+        Style = (Style)Application.Current.FindResource("Card"),
         Margin = new Thickness(0, 0, 0, 12),
     };
 }

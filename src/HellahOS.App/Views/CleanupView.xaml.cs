@@ -27,7 +27,7 @@ public partial class CleanupView : UserControl
             FontSize = 12, Opacity = 0.7, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 10) });
         var btn = new Button
         {
-            Style = (Style)Application.Current.FindResource("MainButton"),
+            Style = (Style)Application.Current.FindResource("PrimaryButton"),
             Content = "تنظيف الكل الآن",
             HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
         };
@@ -65,7 +65,7 @@ public partial class CleanupView : UserControl
         {
             var card = new Border
             {
-                Style = (Style)Application.Current.FindResource("CardBorder"),
+                Style = (Style)Application.Current.FindResource("Card"),
                 Margin = new Thickness(0, 0, 0, 10),
             };
             var panel = new StackPanel();
@@ -88,7 +88,7 @@ public partial class CleanupView : UserControl
 
             var btn = new Button
             {
-                Style = (Style)Application.Current.FindResource("MainButton"),
+                Style = (Style)Application.Current.FindResource("PrimaryButton"),
                 Content = "تنظيف",
                 Margin = new Thickness(0, 10, 0, 0),
                 HorizontalAlignment = System.Windows.HorizontalAlignment.Left,

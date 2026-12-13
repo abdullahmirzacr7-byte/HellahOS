@@ -57,7 +57,7 @@ public partial class ServicesView : UserControl
     {
         var card = new Border
         {
-            Style = (Style)Application.Current.FindResource("CardBorder"),
+            Style = (Style)Application.Current.FindResource("Card"),
             Margin = new Thickness(0, 0, 0, 10),
             Opacity = svc.Category == "أساسية — محمية" ? 0.75 : 1.0,
         };
@@ -111,7 +111,7 @@ public partial class ServicesView : UserControl
     {
         var b = new Button
         {
-            Style = (Style)Application.Current.FindResource("MainButton"),
+            Style = (Style)Application.Current.FindResource("PrimaryButton"),
             Content = title,
             Padding = new Thickness(12, 5, 12, 5),
             Margin = new Thickness(0, 0, 8, 0),

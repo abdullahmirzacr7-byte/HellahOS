@@ -22,7 +22,7 @@
                 <ComboBoxItem Content="حتى المتوسطة"/>
                 <ComboBoxItem Content="كل التعديلات"/>
             </ComboBox>
-            <Button x:Name="ApplyAllButton" Grid.Column="2" Style="{StaticResource MainButton}"
+            <Button x:Name="ApplyAllButton" Grid.Column="2" Style="{StaticResource SecondaryButton}"
                     Content="تطبيق الكل" Click="ApplyAll_Click"/>
         </Grid>
 

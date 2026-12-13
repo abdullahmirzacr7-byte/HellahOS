@@ -7,13 +7,13 @@
             <RowDefinition Height="*"/>
         </Grid.RowDefinitions>
 
-        <TextBlock Grid.Row="0" Text="لوحة التحكم" FontSize="26" FontWeight="Bold" Margin="0,0,0,20"/>
+        <StackPanel Grid.Row="0" Margin="0,0,0,18">
+            <TextBlock Style="{StaticResource PageTitle}" Text="لوحة التحكم"/>
+            <TextBlock Style="{StaticResource PageSubtitle}" Text="نظرة سريعة على جهازك وحالة التعديلات المطبقة."/>
+        </StackPanel>
 
         <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="RootPanel">
-                <!-- بطاقات معلومات النظام -->
-                <UniformGrid x:Name="CardsPanel" Columns="3"/>
-            </StackPanel>
+            <StackPanel x:Name="RootPanel"/>
         </ScrollViewer>
     </Grid>
 </UserControl>

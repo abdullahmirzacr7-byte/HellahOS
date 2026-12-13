@@ -11,7 +11,7 @@ public partial class TweaksView : UserControl
 {
     static readonly TweakEngine Engine = new();
     readonly TweakCategory _category;
-    readonly List<(TweakDefinition Tweak, Button ActionButton, TextBlock StatusText)> _rows = new();
+    readonly List<(TweakDefinition Tweak, Button ActionButton, Border StatusChip)> _rows = new();
 
     public TweaksView(TweakCategory category)
     {
@@ -79,55 +79,132 @@ public partial class TweaksView : UserControl
     {
         var state = Engine.Inspect(tweak);
 
-        var status = new Textblock_state(tweak, state);
-        var actionBtn = new Button
-        {
-            Style = (Style)Application.Current.FindResource("MainButton"),
-            Content = state == TweakState.Applied ? "تراجع" : "تطبيق",
-        };
-
-        var header = new StackPanel { Orientation = Orientation.Horizontal };
-        header.Children.Add(new TextBlock { Text = tweak.Name, FontSize = 15, FontWeight = FontWeights.Bold });
-        header.Children.Add(new Border
-        {
-            Background = SafetyBrush(tweak.Safety), CornerRadius = new CornerRadius(6), Padding = new Thickness(8, 2, 8, 2),
-            Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center,
-            Child = new TextBlock { Text = SafetyLabel(tweak.Safety), FontSize = 10, Foreground = Brushes.White }
-        });
-
         var card = new Border
         {
-            Style = (Style)Application.Current.FindResource("CardBorder"),
-            Margin = new Thickness(0, 0, 0, 12),
+            Style = (Style)Application.Current.FindResource("Card"),
+            Margin = new Thickness(0, 0, 0, 10),
         };
-        var panel = new StackPanel();
-        panel.Children.Add(header);
-        panel.Children.Add(new Textblock_desc(tweak.Description));
-        panel.Children.Add(new Textblock_desc($"الافتراضي: {tweak.DefaultValue}  •  المقترح: {tweak.RecommendedValue}  •  {(tweak.RequiresAdmin ? "يتطلب صلاحيات المسؤول" : "بلا صلاحيات إضافية")}", small: true));
 
-        var footer = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
-        status.SetState(state);
-        footer.Children.Add(status.Text);
-        footer.Children.Add(actionBtn);
+        var panel = new StackPanel();
+
+        // ===== الصورة العليا: الاسم + شارة الأمان =====
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(new TextBlock { Text = tweak.Name, FontSize = 14, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        header.Children.Add(MakeSafetyChip(tweak.Safety));
+        panel.Children.Add(header);
+
+        // ===== الوصف =====
+        panel.Children.Add(new TextBlock
+        {
+            Text = tweak.Description,
+            FontSize = 12, Foreground = (Brush)Application.Current.FindResource("MutedTextBrush"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0),
+        });
+
+        // ===== الأسطر الدقيقة =====
+        panel.Children.Add(new TextBlock
+        {
+            Text = $"الافتراضي: {tweak.DefaultValue}  •  المقترح: {tweak.RecommendedValue}   |   " +
+                   $"{(tweak.RequiresAdmin ? "يتطلب مسؤول" : "بلا صلاحيات")}   |   " +
+                   $"{(tweak.RequiresRestart ? "يحتاج إعادة تشغيل" : "بلا إعادة تشغيل")}",
+            FontSize = 11, Foreground = (Brush)Application.Current.FindResource("FaintTextBrush"),
+            TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0),
+        });
+
+        // ===== الشريط السفلي: الحالة + الفعل =====
+        var btn = new Button
+        {
+            Style = (Style)Application.Current.FindResource(state == TweakState.Applied ? "SecondaryButton" : "PrimaryButton"),
+            Content = state == TweakState.Applied ? "تراجع" : "تطبيق",
+            Padding = new Thickness(16, 7, 16, 7),
+            HorizontalAlignment = System.Windows.HorizontalAlignment.Right,
+        };
+        if (state == TweakState.Unsupported && tweak.RequiresAdmin && !Engine.Environment.IsAdmin)
+            btn.IsEnabled = false;
+
+        var footerGrid = new Grid { Margin = new Thickness(0, 12, 0, 0) };
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        footerGrid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(120, GridUnitType.Auto) });
+
+        var footer = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        footer.Children.Add(MakeStateChip(state));
+        Grid.SetColumn(footer, 0);
+        footerGrid.Children.Add(footer);
+
+        Grid.SetColumn(btn, 1);
+        footerGrid.Children.Add(btn);
+        panel.Children.Add(footerGrid);
+
         if (state == TweakState.Unsupported && tweak.RequiresAdmin && !Engine.Environment.IsAdmin)
         {
-            actionBtn.IsEnabled = false;
-            status.Text.Text += " — شغّل التطبيق كمدير لتفعيله";
+            // توضيح سبب التعطيل أسفل السطر
+            panel.Children.Add(new TextBlock
+            {
+                Text = "شغّل التطبيق كمدير لتفعيل هذا التعديل.",
+                FontSize = 11, Foreground = (Brush)Application.Current.FindResource("WarningBrush"), Margin = new Thickness(0, 6, 0, 0),
+            });
         }
-        panel.Children.Add(footer);
 
-        actionBtn.Click += (_, _) =>
+        actionBtn = btn;
+        card.Child = panel;
+
+        btn.Click += (_, _) =>
         {
-            actionBtn.IsEnabled = false;
+            btn.IsEnabled = false;
             var current = Engine.Inspect(tweak);
             var result = current == TweakState.Applied ? Engine.Revert(tweak) : Engine.Apply(tweak);
             MessageBox.Show(result.Message, "Hellah OS", MessageBoxButton.OK, MessageBoxImage.Information);
             Refresh();
         };
 
-        _rows.Add((tweak, actionBtn, status.Text));
-        card.Child = panel;
+        _rows.Add((tweak, btn, MakeStateChip(state)));
         return card;
+    }
+
+    Button? actionBtn;
+    TextBlock statusText = new() { FontSize = 12, Foreground = (Brush)Application.Current.FindResource("MutedTextBrush") };
+
+    static Border MakeSafetyChip(SafetyLevel safety)
+    {
+        var (text, color) = safety switch
+        {
+            SafetyLevel.Safe => ("آمن", "#4FB27A"),
+            SafetyLevel.Moderate => ("متوسط", "#D9A24F"),
+            _ => ("متقدم", "#E06B6B"),
+        };
+        var chip = new Border
+        {
+            Style = (Style)Application.Current.FindResource("Chip"),
+            Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1A, 0x2B)),
+            BorderBrush = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)),
+            BorderThickness = new Thickness(1),
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        chip.Child = new TextBlock { Text = text, Style = (Style)Application.Current.FindResource("ChipText"), Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)) };
+        return chip;
+    }
+
+    static Border MakeStateChip(TweakState state)
+    {
+        var (text, color) = state switch
+        {
+            TweakState.Applied => ("مطبق ✔", "#4FB27A"),
+            TweakState.RequiresRestart => ("مطبق · يحتاج إعادة تشغيل", "#D9A24F"),
+            TweakState.PartiallyApplied => ("مطبق جزئيًا ⚠", "#D9A24F"),
+            TweakState.Failed => ("فشل ✖", "#E06B6B"),
+            TweakState.Unsupported => ("غير مدعوم", "#6F6884"),
+            _ => ("غير مطبق", "#9B93AB"),
+        };
+        var chip = new Border
+        {
+            Background = new SolidColorBrush(Color.FromRgb(0x1E, 0x1A, 0x2B)),
+            CornerRadius = new CornerRadius(6),
+            Padding = new Thickness(8, 3, 8, 3),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        chip.Child = new TextBlock { Text = text, FontSize = 11.5, Foreground = new SolidColorBrush((Color)ColorConverter.ConvertFromString(color)) };
+        return chip;
     }
 
     static string CategoryTitle(TweakCategory c) => c switch

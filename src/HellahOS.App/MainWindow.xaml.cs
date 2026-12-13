@@ -43,13 +43,17 @@ public partial class MainWindow : Window
 
         if (NavPanel.Children.Count > 0)
             NavClick(NavPanel.Children[0], new RoutedEventArgs());
+
+        // شريط المستخدم في أسفل الشريط الجانبي
+        var env = HellahOS.Core.SystemInfo.SystemEnvironment.Detect();
+        UserChip.Text = $"{Environment.UserName} · {(env.IsAdmin ? "مدير" : "مستخدم عادي")}";
     }
 
     void NavClick(object sender, RoutedEventArgs e)
     {
         if (sender is not Button btn) return;
-        if (_activeNav is not null) _activeNav.Foreground = FindResource("TextBrush") as Brush;
-        btn.Foreground = FindResource("PrimaryBrush") as Brush;
+        if (_activeNav is not null) _activeNav.Foreground = FindResource("MutedTextBrush") as Brush;
+        btn.Foreground = FindResource("AccentText") as Brush;
         _activeNav = btn;
         ContentHost.Content = btn.Tag;
     }
