@@ -304,10 +304,14 @@ public static class Ui
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
 
+        // صف لكل زوجين؛ بدونه تُكدَّس كل الخلايا في صف واحد فتتداخل النصوص
+        int rowCount = (rows.Length + 1) / 2;
+        for (int r = 0; r < rowCount; r++)
+            grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
+
         for (int i = 0; i < rows.Length; i++)
         {
             int row = i / 2, col = i % 2;
-            if (i > 0 && i % 2 == 0) grid.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
             var tile = InfoTile(rows[i].Label, rows[i].Value);
             Grid.SetRow(tile, row);
             Grid.SetColumn(tile, col);
