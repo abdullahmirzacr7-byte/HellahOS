@@ -54,10 +54,8 @@ public class LibraryTests : IDisposable
         Assert.Contains(all, t => t.Id == "usb.selectivesuspend.disable");
         Assert.Contains(all, t => t.Id == "privacy.location.deny");
 
-        var expected =
-            BuiltInTweaks.All().Count + TweaksLibrary2.All().Count +
-            TweaksLibrary3.All().Count + TweaksLibrary4.All().Count + 1; // +GpuMsiModeTweak
-        Assert.Equal(expected, all.Count);
+        // 49 تعديل Registry موزعة على 5 فئات + GpuMsiModeTweak
+        Assert.Equal(50, all.Count);
     }
 
     [Fact]
@@ -104,7 +102,7 @@ public class LibraryTests : IDisposable
     [Fact]
     public void SynezLibrary_RejectsDangerousValuesByDesign()
     {
-        foreach (var t in TweaksLibrary3.All().Concat(TweaksLibrary4.All()).OfType<RegistryTweak>())
+        foreach (var t in BuiltInTweaks.Everything().OfType<RegistryTweak>())
         {
             Assert.NotEqual("EnableLUA", t.ValueName);                 // تعطيل UAC — مرفوض
             Assert.NotEqual("PreventDeviceEncryption", t.ValueName);  // تعطيل BitLocker — مرفوض
@@ -115,7 +113,7 @@ public class LibraryTests : IDisposable
     [Fact]
     public void CuratedTweaks_AreAllRevertible()
     {
-        foreach (var t in TweaksLibrary3.All().Concat(TweaksLibrary4.All()))
+        foreach (var t in BuiltInTweaks.Everything())
             Assert.True(t.IsRevertible, $"{t.Id} غير قابل للتراجع");
     }
 
@@ -124,7 +122,7 @@ public class LibraryTests : IDisposable
     public void CuratedTweaks_FullCycleOnDummyKey()
     {
         CleanupKey();
-        foreach (var t in TweaksLibrary3.All().Concat(TweaksLibrary4.All()).OfType<RegistryTweak>())
+        foreach (var t in BuiltInTweaks.Everything().OfType<RegistryTweak>())
         {
             // تحويل النسخة إلى مفتاح الاختبار الوهمي — نفس النوع والقيم، بدون لمس أي إعداد حقيقي.
             // القيمة الأصلية تُصنع دائمًا مختلفة عن المقترحة، وإلا اعتبر المحرك التعديل

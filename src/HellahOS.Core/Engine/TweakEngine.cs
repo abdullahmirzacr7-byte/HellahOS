@@ -24,12 +24,37 @@ public sealed class TweakEngine
     readonly OperationLogger _logger;
     readonly BackupManager _backup;
     readonly SystemEnvironment _env;
+    readonly Func<(bool Ok, string Message)> _restorePointCreator;
+    bool _restorePointAttempted;
 
-    public TweakEngine(OperationLogger? logger = null, BackupManager? backup = null, SystemEnvironment? env = null)
+    /// <param name="restorePointCreator">إنشاء نقطة الاستعادة قبل أول تعديل عالي الخطورة في الجلسة (افتراضيًا عبر WMI).</param>
+    public TweakEngine(OperationLogger? logger = null, BackupManager? backup = null, SystemEnvironment? env = null,
+        Func<(bool Ok, string Message)>? restorePointCreator = null)
     {
         _logger = logger ?? new OperationLogger();
         _backup = backup ?? new BackupManager();
         _env = env ?? SystemEnvironment.Detect();
+        _restorePointCreator = restorePointCreator ?? (() => new RestorePointManager().CreateRestorePoint());
+    }
+
+    /// <summary>
+    /// نقطة استعادة تلقائية قبل التعديلات عالية الخطورة (Advanced). تُنشأ مرة واحدة في الجلسة.
+    /// الفشل لا يوقف التعديل (Windows يحدّ نقاط الاستعادة بواحدة كل 24 ساعة)، لكنه يُسجَّل بوضوح.
+    /// </summary>
+    void EnsureRestorePointFor(TweakDefinition tweak)
+    {
+        if (tweak.Safety != SafetyLevel.Advanced || _restorePointAttempted) return;
+        _restorePointAttempted = true;
+        try
+        {
+            var (ok, message) = _restorePointCreator();
+            _logger.Write(tweak.Id, tweak.Name, "RestorePoint", ok ? TweakState.Applied : TweakState.Failed,
+                error: ok ? null : message);
+        }
+        catch (Exception ex)
+        {
+            _logger.Write(tweak.Id, tweak.Name, "RestorePoint", TweakState.Failed, error: ex.Message);
+        }
     }
 
     public SystemEnvironment Environment => _env;
@@ -61,6 +86,10 @@ public sealed class TweakEngine
         var state = Inspect(tweak);
         if (state is TweakState.Applied)
             return LogAndReturn(tweak, "Apply", new TweakResult(TweakState.Applied, "التعديل مطبق بالفعل — لم يُنفّذ شيء."));
+
+        // خطوة 4.5: نقطة استعادة للتعديلات عالية الخطورة قبل أي تغيير
+        if (state == TweakState.NotApplied)
+            EnsureRestorePointFor(tweak);
 
         // خطوة 5: نسخة احتياطية (فقط للتعديلات القابلة للتراجع)
         if (tweak.IsRevertible && state == TweakState.NotApplied)

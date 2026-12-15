@@ -10,7 +10,7 @@
 ```
 src/HellahOS.App        ← WPF UI (أقسام التطبيق)
 src/HellahOS.Core/      ← المنطق: Engine, Tweaks, Backup, Cleanup, Repair, Services, Logging, SystemInfo
-tests/HellahOS.Core.Tests  ← xunit (مطلوب 8/8 خضراء قبل أي commit)
+tests/HellahOS.Core.Tests  ← xunit (مطلوب 18/18 خضراء قبل أي commit)
 docs/writing-block.md  ← وثيقة المشروع (المصدر الرسمي للأوامر والقواعد)
 ```
 
@@ -19,7 +19,7 @@ docs/writing-block.md  ← وثيقة المشروع (المصدر الرسمي 
 export PATH="$PATH:/c/Program Files/dotnet"
 cd C:/Users/Abdullah/Projects/HellahOS
 dotnet build          # 0 أخطاء
-dotnet test           # 8/8
+dotnet test           # 18/18
 dotnet run --project src/HellahOS.App    # تشغيل
 ```
 **تنبيه:** أوقف التطبيق قبل البناء (`taskkill /IM HellahOS.App.exe /F`) وإلا يفشل البناء بجدق ملفات DLL (MSB3027). والأخير أُصلح.
@@ -38,7 +38,7 @@ dotnet run --project src/HellahOS.App    # تشغيل
   - `BackupView`: نقاط استعادة + إنشاء + تراجع + تصدير JSON.
   - `SettingsView` (جديدة): معلومات النظام ومسارات العمل ونقاط الاستعادة، مع مخطط واضح لما لن يُضاف قبل وجوده.
   - `AboutView`: بطاقة تعريف ومتطلبات وأمان.
-- مكتبة التعديلات: ~30 تعديل (5 أصلية + 13 جديدة + MSI Mode متقدم).
+- مكتبة التعديلات: 49 تعديل Registry + MSI Mode، مرتبة في مجلدات حسب الفئة (Performance / Gaming / Privacy / Customization / Services). وثائق المصادر الأصلية (الحزم) في `Tweaks/PROVENANCE.md`.
 - صلاحيات المسؤول إلزامية (app.manifest) — UAC عند أول تشغيل.
 - اختصار على سطح المكتب: «Hellah OS» → يشغّل Debug build الحالي.
 
@@ -61,7 +61,8 @@ dotnet run --project src/HellahOS.App    # تشغيل
 
 ## 7. التحقق
 - `dotnet build`: 0 أخطاء / 0 تحذيرات.
-- `dotnet test`: 8/8 خضراء.
+- `dotnet test`: 18/18 خضراء.
+- **البند 2 (إعادة الهيكلة):** توحيد مجلدات التعديلات حسب الفئة وحذف ملفات الحزم القديمة من الواجهة البرمجية (`BuiltInTweaks.Everything()` هي نقطة الدخول الوحيدة). نقطة استعادة تلقائية قبل أول تعديل `Advanced` في الجلسة (فشلها لا يوقف التعديل ويُسجَّل). اختبارات جديدة: `RestorePointTests` (3). `GpuMsiModeTweak` يطبّق نفس عقد `TweakDefinition` (فحص/تطبيق/تراجع) والمحرك يتولى النسخ الاحتياطي والتسجيل والـ try/catch.
 - تشغيل حي: كل الأقسام تفتح بدون استثناء — Dashboard، Tweaks (بحث/فلاتر/تفاصيل قابلة للطوي)، Services (16 صفًا)، Repair (6 أدوات)، Backup (نقاط استعادة + إنشاء + تصدير)، Cleanup (6 فئات + تنظيف شامل)، Settings، About.
 - لم تُنفّذ عمليات نظامية مدمّرة (تطبيق/تراجع تعديل، حذف، تشغيل أداة إصلاح) لتجنّب تغيير النظام أثناء الاختبار.
 - 61f360e — مكتبة `TweaksLibrary3` (25 تعديلًا) من مراجعة أمنية لحزم Synez (Interrupt Affinity / Fortnite / WarDogs / Phantom Blade / Storage). المرفوض: EnableLUA=0، تعطيل BitLocker، تعطيل Exploit Protection، bcdedit، سكربتات المقاطعات. الاختبارات: 15/15 خضراء (LibraryTests: metadata/تفرّد IDs/أهداف محظورة/دورة تطبيق-تراجع على مفتاح وهمي). تحقق حي: صفحة الألعاب «الكل (10)» وصفحة الخصوصية «الكل (21) — آمن (19)، متوسط (2)».

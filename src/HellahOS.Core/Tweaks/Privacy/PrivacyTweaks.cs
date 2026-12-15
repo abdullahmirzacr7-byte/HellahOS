@@ -3,165 +3,114 @@ using Microsoft.Win32;
 
 namespace HellahOS.Core.Tweaks;
 
-/// <summary>
-/// المكتبة الثالثة — مراجعة حزم تحسين Synez (Interrupt Affinity / Fortnite / WarDogs /
-/// Phantom Blade Zero / Storage & SSD) بعد فحص أمني لكل ملف reg/cmd/bat.
-///
-/// ما تم رفضه أثناء المراجعة (ولا يُضاف أبدًا — القسم 14):
-///  - EnableLUA=0 في ملفات reg الثلاثة: يعطّل UAC بالكامل (مخفي تحت عنوان غير ذي صلة).
-///  - تعطيل BitLocker + PreventDeviceEncryption=1: يزيل تشفير القرص.
-///  - سكربت "Import Synez Power.bat": أول سطر فيه يعطّل كل حمايات Exploit Protection
-///    (Set-ProcessMitigation -Disable للجميع) قبل تحميل خطة طاقة من الإنترنت.
-///  - Timer Fix (bcdedit): تعديلات إقلاع غير قابلة للتراجع عبر المحرك.
-///  - سكربتات Interrupt Affinity: تعتمد على عدد الأنوية وتعديل مقاطعات أجهزة بعينها —
-///    تُترك كخطة مستقبلية، ولا تُنفذ كـ Registry tweak عام.
-///  - تعطيل خدمات WbioSrvc/WerSvc/PcaSvc: تجربة شخصية بعيدة عن الأمان الافتراضي.
-/// ما أُضيف هنا: قيم Registry أحادية، قابلة للتراجع، مع metadata كامل (القسم 5)،
-/// مع إزالة التكرار بين الحزم الثلاث (ملفاتها متطابقة تقريبًا) وعدم تكرار ما هو
-/// موجود أصلًا في BuiltInTweaks/TweaksLibrary2 (Game Mode, SystemResponsiveness,
-/// MouseSpeed, StickyKeys, MenuShowDelay, Telemetry, Activity Feed, Widgets...).
-/// </summary>
-public static class TweaksLibrary3
+/// <summary>تعديلات فئة Privacy: الخصوصية وتقليل التتبع والتجميع. (23 تعديل)</summary>
+public static class PrivacyTweaks
 {
     public static IReadOnlyList<TweakDefinition> All() =>
     [
-        // ==================== الأداء البصري (من حزم الألعاب الثلاث) ====================
-
         new RegistryTweak
         {
-            Id = "visual.animation.minmax",
-            Name = "تعطيل أنيميشن تصغير/تكبير النوافذ",
-            Description = "يوقف حركة النوافذ عند التصغير والتكبير — استجابة فورية وخفة ملحوظة على الأجهزة المتوسطة.",
-            Category = TweakCategory.Performance, Safety = SafetyLevel.Safe,
-            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
-            RootKey = Registry.CurrentUser,
-            KeyPath = @"Control Panel\Desktop\WindowMetrics",
-            ValueName = "MinAnimate",
-            ValueKind = RegistryValueKind.String,
-            Recommended = "0", Default = "1"
-        },
-
-        new RegistryTweak
-        {
-            Id = "visual.animation.taskbar",
-            Name = "تعطيل أنيميشن شريط المهام",
-            Description = "يوقف حركة أيقونات شريط المهام — يقلل من عمل DWM قليلًا ويحسّن وضوح التفاعل.",
-            Category = TweakCategory.Performance, Safety = SafetyLevel.Safe,
-            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
-            RootKey = Registry.CurrentUser,
-            KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
-            ValueName = "TaskbarAnimations",
-            ValueKind = RegistryValueKind.DWord,
-            Recommended = 0, Default = 1
-        },
-
-        new RegistryTweak
-        {
-            Id = "visual.aeropeek.disable",
-            Name = "تعطيل Aero Peek",
-            Description = "يزيل معاينة الشفافية عند المرور على زر «عرض سطح المكتب» — أقل رسمًا على كرت الشاشة.",
-            Category = TweakCategory.Performance, Safety = SafetyLevel.Safe,
-            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
-            RootKey = Registry.CurrentUser,
-            KeyPath = @"SOFTWARE\Microsoft\Windows\DWM",
-            ValueName = "EnableAeroPeek",
-            ValueKind = RegistryValueKind.DWord,
-            Recommended = 0, Default = 1
-        },
-
-        // ==================== جدولة المعالج والطاقة ====================
-
-        new RegistryTweak
-        {
-            Id = "cpu.priority.win32separation",
-            Name = "فصل أولوية التطبيقات عن الخلفية (Win32PrioritySeparation)",
-            Description = "قيمة 0x26 (38 قصيرة) تمنح التطبيق الأمامي — مثل اللعبة — نصف الأسهم الزمنية للخلفية. من أشهر تعديلات الألعاب في حزم Synez. يحتاج إعادة تشغيل.",
-            Category = TweakCategory.Performance, Safety = SafetyLevel.Moderate,
-            DefaultValue = "2 (متوازن)", RecommendedValue = "0x26 (38)",
-            RequiresAdmin = true, RequiresRestart = true,
+            Id = "privacy.telemetry.level",
+            Name = "تعيين بيانات التشخيص إلى المستوى المطلوب",
+            Description = "يحدد كمية بيانات التشخيص (Telemetry) المرسلة إلى Microsoft. المستوى 0 = أساسي (Required فقط). لا يعطّل خدمات الحماية ولا Windows Update.",
+            Category = TweakCategory.Privacy,
+            Safety = SafetyLevel.Moderate,
+            DefaultValue = "1 (Basic) أو أعلى",
+            RecommendedValue = "0 (Required)",
+            RequiresAdmin = true,
             RootKey = Registry.LocalMachine,
-            KeyPath = @"SYSTEM\CurrentControlSet\Control\PriorityControl",
-            ValueName = "Win32PrioritySeparation",
+            KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\DataCollection",
+            ValueName = "AllowTelemetry",
             ValueKind = RegistryValueKind.DWord,
-            Recommended = 0x26, Default = 2
+            Recommended = 0
         },
 
         new RegistryTweak
         {
-            Id = "cpu.powerthrottling.disable",
-            Name = "تعطيل Power Throttling",
-            Description = "يمنع Windows من خفض ترددات العمليات الخلفية بقوة — يفيد أجهزة الحاسب المكتبي والألعاب التي يُساء تصنيف عملياتها كخلفية. على الأجهزة المحمولة يزيد الاستهلاك قليلًا.",
-            Category = TweakCategory.Performance, Safety = SafetyLevel.Moderate,
+            Id = "privacy.ads.advertising-id",
+            Name = "تعطيل معرّف الإعلانات (Advertising ID)",
+            Description = "يمنع التطبيقات من استخدام معرّف إعلاني فريد لاستهداف الإعلانات. لا يؤثر في عمل أي تطبيق.",
+            Category = TweakCategory.Privacy,
+            Safety = SafetyLevel.Safe,
+            DefaultValue = "مفعّل (1)",
+            RecommendedValue = "معطّل (0)",
+            RootKey = Registry.CurrentUser,
+            KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\AdvertisingInfo",
+            ValueName = "Enabled",
+            ValueKind = RegistryValueKind.DWord,
+            Recommended = 0,
+            Default = 1
+        },
+
+        new RegistryTweak
+        {
+            Id = "privacy.start.webresults",
+            Name = "تعطيل نتائج الويب في بحث Start",
+            Description = "يجعل بحث قائمة Start يبحث في جهازك فقط دون إرسال استعلامات Bing — أسرع وأكثر خصوصية.",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Safe,
+            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
+            RootKey = Registry.CurrentUser,
+            KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\Explorer",
+            ValueName = "DisableSearchBoxSuggestions",
+            ValueKind = RegistryValueKind.DWord,
+            Recommended = 1
+        },
+
+        new RegistryTweak
+        {
+            Id = "privacy.suggestions.tips",
+            Name = "تعطيل النصائح والإعلانات والتطبيقات المقترحة",
+            Description = "يوقف اقتراحات Windows والمحتوى الترويجي في قائمة Start والإشعارات (مثل تثبيت تطبيقات لم تطلبها).",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Safe,
+            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
+            RootKey = Registry.CurrentUser,
+            KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\ContentDeliveryManager",
+            ValueName = "SystemPaneSuggestionsEnabled",
+            ValueKind = RegistryValueKind.DWord,
+            Recommended = 0, Default = 1
+        },
+
+        new RegistryTweak
+        {
+            Id = "privacy.activityhistory",
+            Name = "تعطيل سجل النشاط (Activity History)",
+            Description = "يمنع Windows من تتبع تطبيقاتك وملفاتك المفتوحة محليًا وإرسالها للسحابة.",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Safe,
+            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
+            RootKey = Registry.LocalMachine,
+            KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\System",
+            ValueName = "EnableActivityFeed",
+            ValueKind = RegistryValueKind.DWord,
+            Recommended = 0, RequiresAdmin = true
+        },
+
+        new RegistryTweak
+        {
+            Id = "privacy.copilot.disable",
+            Name = "تعطيل Copilot",
+            Description = "يوقف مساعد Copilot في ويندوز لمن لا يستخدمه — يوفر موارد وخصوصية.",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Moderate,
             DefaultValue = "مفعّل", RecommendedValue = "معطّل",
-            RequiresAdmin = true, RequiresRestart = true,
-            RootKey = Registry.LocalMachine,
-            KeyPath = @"SYSTEM\CurrentControlSet\Control\Power\PowerThrottling",
-            ValueName = "PowerThrottlingOff",
+            RootKey = Registry.CurrentUser,
+            KeyPath = @"SOFTWARE\Policies\Microsoft\Windows\WindowsCopilot",
+            ValueName = "TurnOffWindowsCopilot",
             ValueKind = RegistryValueKind.DWord,
             Recommended = 1
         },
 
         new RegistryTweak
         {
-            Id = "kernel.timerresolution.global",
-            Name = "إصلاح دقة المؤقت في Windows 11 (GlobalTimerResolutionRequests)",
-            Description = "يسمح لكل عمليات الألعاب أن تحتفظ بطلبها لدقة المؤقت بدل أن يفوز آخر طلب فقط — من إصلاحات Synez لتقطيع الإطارات (Frame Time) في Windows 11.",
-            Category = TweakCategory.Gaming, Safety = SafetyLevel.Moderate,
-            DefaultValue = "غير مضبوط (0)", RecommendedValue = "مفعّل (1)",
-            RequiresAdmin = true, RequiresRestart = true,
-            RootKey = Registry.LocalMachine,
-            KeyPath = @"SYSTEM\CurrentControlSet\Control\Session Manager\kernel",
-            ValueName = "GlobalTimerResolutionRequests",
-            ValueKind = RegistryValueKind.DWord,
-            Recommended = 1
-        },
-
-        new RegistryTweak
-        {
-            Id = "power.faststartup.disable",
-            Name = "تعطيل الإقلاع السريع (Fast Startup)",
-            Description = "الإقلاع السريع يجمّد حالة النواة عند الإطفاء، ما يمنع تطبيق تعديلات المشغّلات والمقاطعات ويشوّه نتائج اختبار الاستقرار. تعطيله يجعل «إعادة التشغيل» حقيقية دائمًا.",
-            Category = TweakCategory.Performance, Safety = SafetyLevel.Moderate,
+            Id = "privacy.widgets.disable",
+            Name = "تعطيل Widgets والأخبار",
+            Description = "يزيل لوحة Widgets من شريط المهام — تقليل عمليات خلفية واستهلاك موارد.",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Safe,
             DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
-            RequiresAdmin = true, RequiresRestart = true,
             RootKey = Registry.LocalMachine,
-            KeyPath = @"SYSTEM\CurrentControlSet\Control\Session Manager\Power",
-            ValueName = "HiberbootEnabled",
+            KeyPath = @"SOFTWARE\Policies\Microsoft\Dsh",
+            ValueName = "AllowNewsAndInterests",
             ValueKind = RegistryValueKind.DWord,
-            Recommended = 0, Default = 1
+            Recommended = 0, RequiresAdmin = true
         },
-
-        // ==================== الماوس (تكملة تعطيل التسريع الموجود) ====================
-
-        new RegistryTweak
-        {
-            Id = "mouse.threshold1.zero",
-            Name = "عتبة تسريع الماوس الأولى (MouseThreshold1)",
-            Description = "مع MouseSpeed=0 في مكتبة التعديلات الأساسية، إصفار العتبة الأولى يكمل منحنى الإدخال 1:1 الخالي من التسريع — دقة ثابتة لحساسية التصويب.",
-            Category = TweakCategory.Gaming, Safety = SafetyLevel.Safe,
-            DefaultValue = "6", RecommendedValue = "0",
-            RootKey = Registry.CurrentUser,
-            KeyPath = @"Control Panel\Mouse",
-            ValueName = "MouseThreshold1",
-            ValueKind = RegistryValueKind.String,
-            Recommended = "0", Default = "6"
-        },
-
-        new RegistryTweak
-        {
-            Id = "mouse.threshold2.zero",
-            Name = "عتبة تسريع الماوس الثانية (MouseThreshold2)",
-            Description = "الجزء الثاني من إصفار عتبات التسريع — مع Threshold1 وMouseSpeed يشكل التعديل الكامل لإدخال 1:1 المستوي من حزمة Synez.",
-            Category = TweakCategory.Gaming, Safety = SafetyLevel.Safe,
-            DefaultValue = "10", RecommendedValue = "0",
-            RootKey = Registry.CurrentUser,
-            KeyPath = @"Control Panel\Mouse",
-            ValueName = "MouseThreshold2",
-            ValueKind = RegistryValueKind.String,
-            Recommended = "0", Default = "10"
-        },
-
-        // ==================== الخصوصية (من حزم Synez، غير مكررة) ====================
 
         new RegistryTweak
         {
@@ -351,22 +300,6 @@ public static class TweaksLibrary3
             Recommended = 0
         },
 
-        // ==================== الإشعارات والمحتوى ====================
-
-        new RegistryTweak
-        {
-            Id = "notifications.toast.disable",
-            Name = "تعطيل إشعارات Toast",
-            Description = "ToastEnabled=0: يوقف كل إشعارات النوافذ المنبثقة دفعة واحدة. مفضّل لدى اللاعبين ومن لا يريد مقاطعات — مرِجع عند الحاجة.",
-            Category = TweakCategory.Customization, Safety = SafetyLevel.Moderate,
-            DefaultValue = "مفعّل (1)", RecommendedValue = "معطّل (0)",
-            RootKey = Registry.CurrentUser,
-            KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\PushNotifications",
-            ValueName = "ToastEnabled",
-            ValueKind = RegistryValueKind.DWord,
-            Recommended = 0, Default = 1
-        },
-
         new RegistryTweak
         {
             Id = "privacy.content.suggested338389",
@@ -381,21 +314,33 @@ public static class TweaksLibrary3
             Recommended = 0, Default = 1
         },
 
-        // ==================== الخدمات (Telemetry فقط — لا خدمات حماية) ====================
+        new RegistryTweak
+        {
+            Id = "privacy.copilot.taskbar.button",
+            Name = "إخفاء زر Copilot من شريط المهام",
+            Description = "يخفي أيقونة Copilot من شريط المهام — يكمل تعديل «تعطيل Copilot» في المكتبة الثانية (ShowCopilotButton=0 من حزمة Aziz).",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Safe,
+            DefaultValue = "ظاهر (1)", RecommendedValue = "مخفي (0)",
+            RootKey = Registry.CurrentUser,
+            KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\Advanced",
+            ValueName = "ShowCopilotButton",
+            ValueKind = RegistryValueKind.DWord,
+            Recommended = 0, Default = 1
+        },
 
         new RegistryTweak
         {
-            Id = "services.diagtrack.disable",
-            Name = "تعطيل خدمة التلمتري DiagTrack",
-            Description = "يجعل خدمة تجميع بيانات التشخيص (Connected User Experiences and Telemetry) معطّلة (Start=4). لا يمس Windows Update ولا Defender ولا أي خدمة حماية (القسم 14).",
-            Category = TweakCategory.Services, Safety = SafetyLevel.Moderate,
-            DefaultValue = "تلقائي (2)", RecommendedValue = "معطّل (4)",
-            RequiresAdmin = true, RequiresRestart = true,
-            RootKey = Registry.LocalMachine,
-            KeyPath = @"SYSTEM\CurrentControlSet\Services\DiagTrack",
-            ValueName = "Start",
-            ValueKind = RegistryValueKind.DWord,
-            Recommended = 4, Default = 2
+            Id = "privacy.location.deny",
+            Name = "منع وصول التطبيقات إلى الموقع الجغرافي",
+            Description = "Value=Deny على مستوى المستخدم: يمنع التطبيقات من طلب موقعك الجغرافي دون إيقاف خدمة النظام نفسها. من حزمة Aziz (أبسط وأرحم من تعطيل الخدمات).",
+            Category = TweakCategory.Privacy, Safety = SafetyLevel.Safe,
+            DefaultValue = "Allow", RecommendedValue = "Deny",
+            RootKey = Registry.CurrentUser,
+            KeyPath = @"SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location",
+            ValueName = "Value",
+            ValueKind = RegistryValueKind.String,
+            Recommended = "Deny", Default = "Allow"
         },
+
     ];
 }
