@@ -42,15 +42,22 @@ public class LibraryTests : IDisposable
     }
 
     [Fact]
-    public void SynezLibrary_IsPartOfEverything()
+    public void CuratedLibraries_ArePartOfEverything()
     {
         var all = BuiltInTweaks.Everything();
+        // Synez (المكتبة 3)
         Assert.Contains(all, t => t.Id == "cpu.priority.win32separation");
         Assert.Contains(all, t => t.Id == "services.diagtrack.disable");
         Assert.Contains(all, t => t.Id == "kernel.timerresolution.global");
-        Assert.Equal(
-            BuiltInTweaks.All().Count + TweaksLibrary2.All().Count + TweaksLibrary3.All().Count + 1,
-            all.Count);
+        // Aziz (المكتبة 4)
+        Assert.Contains(all, t => t.Id == "keyboard.delay.zero");
+        Assert.Contains(all, t => t.Id == "usb.selectivesuspend.disable");
+        Assert.Contains(all, t => t.Id == "privacy.location.deny");
+
+        var expected =
+            BuiltInTweaks.All().Count + TweaksLibrary2.All().Count +
+            TweaksLibrary3.All().Count + TweaksLibrary4.All().Count + 1; // +GpuMsiModeTweak
+        Assert.Equal(expected, all.Count);
     }
 
     [Fact]
@@ -97,7 +104,7 @@ public class LibraryTests : IDisposable
     [Fact]
     public void SynezLibrary_RejectsDangerousValuesByDesign()
     {
-        foreach (var t in TweaksLibrary3.All().OfType<RegistryTweak>())
+        foreach (var t in TweaksLibrary3.All().Concat(TweaksLibrary4.All()).OfType<RegistryTweak>())
         {
             Assert.NotEqual("EnableLUA", t.ValueName);                 // تعطيل UAC — مرفوض
             Assert.NotEqual("PreventDeviceEncryption", t.ValueName);  // تعطيل BitLocker — مرفوض
@@ -106,18 +113,18 @@ public class LibraryTests : IDisposable
     }
 
     [Fact]
-    public void SynezTweaks_AreAllRevertible()
+    public void CuratedTweaks_AreAllRevertible()
     {
-        foreach (var t in TweaksLibrary3.All())
+        foreach (var t in TweaksLibrary3.All().Concat(TweaksLibrary4.All()))
             Assert.True(t.IsRevertible, $"{t.Id} غير قابل للتراجع");
     }
 
-    /// <summary>دورة تطبيق + تحقق + تراجع كاملة لكل تعديلات Synez — على مفتاح وهمي فقط.</summary>
+    /// <summary>دورة تطبيق + تحقق + تراجع كاملة لكل تعديلات المكتبات المنسّقة — على مفتاح وهمي فقط.</summary>
     [Fact]
-    public void SynezTweaks_FullCycleOnDummyKey()
+    public void CuratedTweaks_FullCycleOnDummyKey()
     {
         CleanupKey();
-        foreach (var t in TweaksLibrary3.All().OfType<RegistryTweak>())
+        foreach (var t in TweaksLibrary3.All().Concat(TweaksLibrary4.All()).OfType<RegistryTweak>())
         {
             // تحويل النسخة إلى مفتاح الاختبار الوهمي — نفس النوع والقيم، بدون لمس أي إعداد حقيقي.
             // القيمة الأصلية تُصنع دائمًا مختلفة عن المقترحة، وإلا اعتبر المحرك التعديل

@@ -15,6 +15,7 @@ public static class BuiltInTweaks
         .. All(),
         .. TweaksLibrary2.All(),
         .. TweaksLibrary3.All(),
+        .. TweaksLibrary4.All(),
         new GpuMsiModeTweak(),
     ];
 
