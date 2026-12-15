@@ -6,6 +6,7 @@
 
   <ItemGroup>
     <Resource Include="Fonts\*.ttf" />
+    <Resource Include="Assets\hellahos-icon-512.png" />
   </ItemGroup>
 
   <PropertyGroup>
@@ -15,6 +16,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>Assets\hellahos.ico</ApplicationIcon>
 </PropertyGroup>
 
 </Project>
