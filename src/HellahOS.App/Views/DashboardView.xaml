@@ -1,19 +1,7 @@
 <UserControl x:Class="HellahOS.App.Views.DashboardView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <StackPanel Grid.Row="0" Margin="0,0,0,18">
-            <TextBlock Style="{StaticResource PageTitle}" Text="لوحة التحكم"/>
-            <TextBlock Style="{StaticResource PageSubtitle}" Text="نظرة سريعة على جهازك وحالة التعديلات المطبقة."/>
-        </StackPanel>
-
-        <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="RootPanel"/>
-        </ScrollViewer>
-    </Grid>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="RootPanel"/>
+    </ScrollViewer>
 </UserControl>

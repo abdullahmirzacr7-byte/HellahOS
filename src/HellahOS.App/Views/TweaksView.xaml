@@ -1,36 +1,7 @@
 <UserControl x:Class="HellahOS.App.Views.TweaksView"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid>
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="Auto"/>
-            <RowDefinition Height="*"/>
-        </Grid.RowDefinitions>
-
-        <Grid Grid.Row="0" Margin="0,0,0,16">
-            <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="*"/>
-                <ColumnDefinition Width="170"/>
-                <ColumnDefinition Width="120"/>
-            </Grid.ColumnDefinitions>
-            <TextBlock x:Name="HeaderText" Grid.Column="0" FontSize="26" FontWeight="Bold"/>
-            <ComboBox x:Name="ScopeCombo" Grid.Column="1" Margin="0,0,10,0" VerticalContentAlignment="Center"
-                      Background="#221E2B" Foreground="#E2DEEC" BorderBrush="#4A3F66" BorderThickness="1" FontSize="13"
-                      SelectedIndex="0">
-                <ComboBoxItem Content="الآمنة فقط"/>
-                <ComboBoxItem Content="حتى المتوسطة"/>
-                <ComboBoxItem Content="كل التعديلات"/>
-            </ComboBox>
-            <Button x:Name="ApplyAllButton" Grid.Column="2" Style="{StaticResource SecondaryButton}"
-                    Content="تطبيق الكل" Click="ApplyAll_Click"/>
-        </Grid>
-
-        <TextBox x:Name="SearchBox" Grid.Row="1" Margin="0,0,0,12" Padding="8" FontSize="13" VerticalContentAlignment="Center"
-                 Background="#221E2B" Foreground="#E2DEEC" BorderBrush="#4A3F66" BorderThickness="1"/>
-
-        <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
-            <StackPanel x:Name="TweaksPanel"/>
-        </ScrollViewer>
-    </Grid>
+    <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
+        <StackPanel x:Name="RootPanel"/>
+    </ScrollViewer>
 </UserControl>

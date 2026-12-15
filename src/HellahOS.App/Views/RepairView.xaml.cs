@@ -1,75 +1,194 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.Threading.Tasks;
 using HellahOS.Core.Repair;
 
 namespace HellahOS.App.Views;
 
-/// <summary>قسم إصلاح النظام — القسم 4.7: SFC وDISM وأدوات الشبكة.</summary>
-public partial class RepairView : UserControl
+/// <summary>أدوات الإصلاح: SFC/DISM وشبكة، كل أداة تعرض أمرها ونتيجتها الفعلية.</summary>
+public partial class RepairView : UserControl, Ui.IRefreshable
 {
+    private readonly RepairManager _manager = new();
+    private readonly StackPanel _statusHost = new();
+
     public RepairView()
     {
         InitializeComponent();
-        var manager = new RepairManager();
+        Build();
+    }
+
+    public void RefreshView() => Build();
+
+    void Build()
+    {
+        RootPanel.Children.Clear();
+        _statusHost.Children.Clear();
+
+        var banner = Ui.Banner(false, false,
+            "أدوات تشخيص وإصلاح",
+            "كل أداة تعرض أمرها الفعلي ومتى تُستخدم. التنفيذ قد يستغرق عدة دقائق، وقد يحتاج إعادة تشغيل.",
+            null, null);
+        banner.Margin = new Thickness(0, 0, 0, 14);
+        RootPanel.Children.Add(banner);
+
         var isAdmin = HellahOS.Core.SystemInfo.SystemEnvironment.Detect().IsAdmin;
 
         foreach (var tool in RepairManager.Tools)
         {
-            var card = new Border
-            {
-                Style = (Style)Application.Current.FindResource("CardBorder"),
-                Margin = new Thickness(0, 0, 0, 10),
-            };
-            var panel = new StackPanel();
+            var requiresAdmin = tool.RequiresAdmin && !isAdmin;
+            var card = Ui.Card(new Thickness(0, 0, 0, 10), 16);
+            var content = new StackPanel();
 
-            var header = new StackPanel { Orientation = Orientation.Horizontal };
-            header.Children.Add(new TextBlock { Text = tool.Title, FontSize = 15, FontWeight = FontWeights.Bold, TextWrapping = TextWrapping.Wrap });
+            var header = new Grid();
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(42) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+
+            header.Children.Add(Ui.IconTile(tool.Id == "activation-check" ? "terminal" : "tool",
+                requiresAdmin ? Ui.Brush("WarningBrush") : Ui.Brush("PrimaryBrush"), 40));
+            Grid.SetColumn(header.Children[0], 0);
+
+            var texts = new StackPanel();
+            texts.Children.Add(new TextBlock
+            {
+                Text = tool.Title,
+                Style = (Style)Application.Current!.FindResource("TblCardTitle"),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            texts.Children.Add(new TextBlock
+            {
+                Text = tool.Description,
+                Style = (Style)Application.Current!.FindResource("TblMuted"),
+                Margin = new Thickness(0, 4, 0, 0),
+                TextWrapping = TextWrapping.Wrap,
+            });
+            Grid.SetColumn(texts, 1);
+            header.Children.Add(texts);
+
+            var badges = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
             if (tool.RequiresAdmin)
-                header.Children.Add(Badge("يتطلب مسؤول", "#C05050"));
+                badges.Children.Add(Badge("يتطلب مسؤول", Ui.Brush("WarningText"), Ui.Brush("WarningSoft")));
             if (tool.RequiresRestart)
-                header.Children.Add(Badge("إعادة تشغيل", "#D19A2F"));
-            panel.Children.Add(header);
+                        {
+                            var restartBadge = Badge("إعادة تشغيل", Ui.Brush("InfoText"), Ui.Brush("InfoSoft"));
+                            restartBadge.Margin = new Thickness(8, 0, 0, 0);
+                            badges.Children.Add(restartBadge);
+                        }
+            Grid.SetColumn(badges, 2);
+            header.Children.Add(badges);
 
-            panel.Children.Add(new TextBlock { Text = tool.Description, FontSize = 12, Opacity = 0.75, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0) });
-            panel.Children.Add(new TextBlock { Text = $"متى يُنصح به: {tool.WhenToUse}", FontSize = 11, Opacity = 0.55, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0) });
-            panel.Children.Add(new TextBlock { Text = $"الأمر: {string.Join(' ', tool.Command)}", FontSize = 10, Opacity = 0.4, FontFamily = new System.Windows.Media.FontFamily("Consolas"), Margin = new Thickness(0, 4, 0, 0) });
+            content.Children.Add(header);
 
-            var output = new TextBlock { Text = "", FontSize = 11, FontFamily = new System.Windows.Media.FontFamily("Consolas"), TextWrapping = TextWrapping.Wrap, Opacity = 0.8, Margin = new Thickness(0, 8, 0, 0) };
-            panel.Children.Add(output);
-
-            var btn = new Button
+            content.Children.Add(new TextBlock
             {
-                Style = (Style)Application.Current.FindResource("MainButton"),
-                Content = "تشغيل",
+                Text = $"متى يُنصح به: {tool.WhenToUse}",
+                FontSize = 11.5,
+                Foreground = Ui.Brush("MutedTextBrush"),
                 Margin = new Thickness(0, 10, 0, 0),
-                HorizontalAlignment = System.Windows.HorizontalAlignment.Left,
-                IsEnabled = !tool.RequiresAdmin || isAdmin,
-            };
-            if (tool.RequiresAdmin && !isAdmin)
-                output.Text = "شغّل التطبيق كمدير لتفعيل هذه الأداة.";
-            btn.Click += (_, _) =>
+                TextWrapping = TextWrapping.Wrap,
+            });
+
+            var command = new Border
             {
-                btn.IsEnabled = false;
-                output.Text = "جارٍ التنفيذ... قد يستغرق عدة دقائق.";
-                var result = manager.Run(tool);
-                output.Text = result.Success ? result.Output.Trim() : $"رمز الخطأ {result.ExitCode}:\n{result.Output.Trim()}";
-                btn.IsEnabled = !tool.RequiresAdmin || isAdmin;
+                Background = Ui.Solid("#0E141C"),
+                CornerRadius = new CornerRadius(8),
+                Padding = new Thickness(11, 9, 11, 9),
+                Margin = new Thickness(0, 10, 0, 0),
             };
-            panel.Children.Add(btn);
-            card.Child = panel;
-            ToolsPanel.Children.Add(card);
+            command.Child = new TextBlock
+            {
+                Text = string.Join(' ', tool.Command),
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 11,
+                Foreground = Ui.Brush("AccentText"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            content.Children.Add(command);
+
+            var outputHost = new ScrollViewer
+            {
+                MaxHeight = 210,
+                VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
+                HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
+                Margin = new Thickness(0, 10, 0, 0),
+            };
+            var output = new TextBlock
+            {
+                Text = requiresAdmin ? "شغّل التطبيق كمدير لتفعيل هذه الأداة." : "",
+                FontFamily = new FontFamily("Consolas"),
+                FontSize = 11,
+                Foreground = Ui.Brush("MutedTextBrush"),
+                TextWrapping = TextWrapping.Wrap,
+            };
+            outputHost.Content = output;
+            content.Children.Add(outputHost);
+
+            var run = Ui.Button("تشغيل", "BtnPrimary");
+                        run.MinHeight = 38;
+                        run.Click += (_, _) => _ = RunAsync(tool, output, run);
+            run.Margin = new Thickness(0, 14, 0, 0);
+            if (requiresAdmin)
+            {
+                run.IsEnabled = false;
+                run.ToolTip = "شغّل التطبيق كمسؤول لتفعيل هذه الأداة.";
+            }
+            content.Children.Add(run);
+
+            card.Child = content;
+            RootPanel.Children.Add(card);
+        }
+
+        RootPanel.Children.Add(_statusHost);
+    }
+
+    async Task RunAsync(RepairTool tool, TextBlock output, Button button)
+    {
+        button.IsEnabled = false;
+        output.Text = "جارٍ التنفيذ... قد يستغرق عدة دقائق.";
+        SetStatus(false, "جارٍ التنفيذ", $"يجري «{tool.Title}» الآن.");
+
+        try
+        {
+            var result = await Task.Run(() => _manager.Run(tool));
+            output.Text = result.Success ? result.Output.Trim() : $"رمز الخطأ {result.ExitCode}:\n{result.Output.Trim()}";
+            SetStatus(result.Success, result.Success ? "اكتمل التنفيذ" : "تحذير بعد التنفيذ",
+                result.Success ? "انتهى الأمر بنجاح. راجع المخرجات أعلاه." : "انتهى الأمر بخطأ. راجع المخرجات ورمز الخطأ.");
+        }
+        catch (Exception ex)
+        {
+            output.Text = ex.Message;
+            SetStatus(true, "حدث خطأ أثناء التنفيذ", ex.Message);
+        }
+        finally
+        {
+            button.IsEnabled = true;
         }
     }
 
-    static Border Badge(string text, string color) => new()
+    void SetStatus(bool ok, string title, string message)
     {
-        Background = new System.Windows.Media.SolidColorBrush(
-            (System.Windows.Media.Color)System.Windows.Media.ColorConverter.ConvertFromString(color)),
-        CornerRadius = new System.Windows.CornerRadius(6),
-        Padding = new Thickness(8, 2, 8, 2),
-        Margin = new Thickness(8, 0, 0, 0),
-        VerticalAlignment = VerticalAlignment.Center,
-        Child = new TextBlock { Text = text, FontSize = 10, Foreground = Brushes.White }
-    };
+        _statusHost.Children.Clear();
+        _statusHost.Children.Add(Ui.Banner(!ok, false, title, message, null, null));
+    }
+
+    static Border Badge(string text, Brush foreground, Brush background)
+    {
+        var b = new Border
+        {
+            Background = background,
+            CornerRadius = new CornerRadius(999),
+            Padding = new Thickness(9, 3, 9, 3),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        b.Child = new TextBlock
+        {
+            Text = text,
+            FontSize = 10.5,
+            Foreground = foreground,
+            FontFamily = (FontFamily)Application.Current!.FindResource("FontMedium"),
+            FontWeight = FontWeights.SemiBold,
+        };
+        return b;
+    }
 }

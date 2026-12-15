@@ -4,6 +4,10 @@
     <ProjectReference Include="..\HellahOS.Core\HellahOS.Core.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <Resource Include="Fonts\*.ttf" />
+  </ItemGroup>
+
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
     <TargetFramework>net8.0-windows</TargetFramework>
