@@ -17,6 +17,13 @@
     <UseWPF>true</UseWPF>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>Assets\hellahos.ico</ApplicationIcon>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>Hellah OS Control Center</Product>
+    <Company>Hellah</Company>
+    <Description>Windows tweak control center (WPF, .NET 8)</Description>
+    <Copyright>Copyright (c) 2026 Hellah</Copyright>
 </PropertyGroup>
 
 </Project>
