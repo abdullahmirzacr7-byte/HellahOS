@@ -166,7 +166,7 @@ public partial class ServicesView : UserControl, Ui.IRefreshable
 
             var count = new Border
             {
-                Background = Ui.Solid("#1B2C47"),
+                Background = Ui.Brush("PrimarySoft"),
                 CornerRadius = new CornerRadius(999),
                 Padding = new Thickness(9, 3, 9, 3),
                 VerticalAlignment = VerticalAlignment.Center,

@@ -55,6 +55,9 @@
 
         <SolidColorBrush x:Key="CardBorderBrush"  Color="#2A3744"/>
         <SolidColorBrush x:Key="PrimarySoftBrush" Color="#1B2C47"/>
+        <SolidColorBrush x:Key="FieldBrush"       Color="#141C24"/>
+        <SolidColorBrush x:Key="ChipBrush"        Color="#1B2530"/>
+        <SolidColorBrush x:Key="CardAltBrush"     Color="#131B23"/>
 
         <!-- ===== نصوص ===== -->
         <Style TargetType="Window">
@@ -157,7 +160,7 @@
         </Style>
 
         <Style x:Key="BtnSecondary" TargetType="Button">
-            <Setter Property="Background" Value="#141C24"/>
+            <Setter Property="Background" Value="{StaticResource FieldBrush}"/>
             <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
             <Setter Property="FontSize" Value="13"/>
             <Setter Property="FontFamily" Value="{StaticResource FontMedium}"/>
@@ -177,7 +180,7 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#1B2530"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource ChipBrush}"/>
                                 <Setter TargetName="bd" Property="BorderBrush" Value="{StaticResource PrimaryBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
@@ -216,7 +219,7 @@
                                 <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#1B2530"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource ChipBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="bd" Property="Opacity" Value="0.35"/>
@@ -282,7 +285,7 @@
                                 <Setter Property="Opacity" Value="1"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#1B2530"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource ChipBrush}"/>
                             </Trigger>
                             <Trigger Property="IsEnabled" Value="False">
                                 <Setter TargetName="bd" Property="Opacity" Value="0.35"/>
@@ -326,11 +329,11 @@
                         </Border>
                         <ControlTemplate.Triggers>
                             <Trigger Property="IsMouseOver" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#18222D"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource CardBrush}"/>
                                 <Setter Property="Opacity" Value="1"/>
                             </Trigger>
                             <Trigger Property="IsPressed" Value="True">
-                                <Setter TargetName="bd" Property="Background" Value="#1B2530"/>
+                                <Setter TargetName="bd" Property="Background" Value="{StaticResource ChipBrush}"/>
                             </Trigger>
                         </ControlTemplate.Triggers>
                     </ControlTemplate>

@@ -215,8 +215,8 @@ public static class Ui
             TweakState.RequiresRestart => ChipDot("مطبق · يحتاج إعادة تشغيل", Brush("WarningText"), Brush("WarningSoft"), Brush("WarningBrush")),
             TweakState.PartiallyApplied => ChipDot("مطبق جزئيًا", Brush("WarningText"), Brush("WarningSoft"), Brush("WarningBrush")),
             TweakState.Failed => ChipDot("فشل", Brush("DangerText"), Brush("DangerSoft"), Brush("DangerBrush")),
-            TweakState.Unsupported => ChipDot("غير مدعوم", Brush("MutedTextBrush"), Solid("#1B2530"), Brush("MutedTextBrush")),
-            _ => ChipDot("غير مطبق", Brush("MutedTextBrush"), Solid("#141C24"), Brush("MutedTextBrush")),
+            TweakState.Unsupported => ChipDot("غير مدعوم", Brush("MutedTextBrush"), Brush("ChipBrush"), Brush("MutedTextBrush")),
+            _ => ChipDot("غير مطبق", Brush("MutedTextBrush"), Brush("FieldBrush"), Brush("MutedTextBrush")),
         };
     }
 

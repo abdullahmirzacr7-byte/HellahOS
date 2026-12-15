@@ -133,7 +133,7 @@ public partial class MainWindow : Window
             {
                 var badge = new Border
                 {
-                    Background = Ui.Solid("#1B2530"),
+                    Background = Ui.Brush("ChipBrush"),
                     CornerRadius = new CornerRadius(999),
                     Padding = new Thickness(7, 2, 7, 2),
                     HorizontalAlignment = HorizontalAlignment.Right,
@@ -350,7 +350,7 @@ ContentHost.Content = view;
         foreach (var entry in _nav)
         {
             entry.IsActive = entry.Button.Tag as string == key;
-            entry.Button.Background = entry.IsActive ? Ui.Solid("#18222D") : Brushes.Transparent;
+            entry.Button.Background = entry.IsActive ? Ui.Brush("CardBrush") : Brushes.Transparent;
             entry.Button.Foreground = entry.IsActive ? Ui.Brush("TextBrush") : Ui.Brush("MutedTextBrush");
             entry.Icon.Stroke = entry.IsActive ? Ui.Brush("PrimaryBrush") : Ui.Brush("MutedTextBrush");
             entry.Indicator.Visibility = entry.IsActive ? Visibility.Visible : Visibility.Collapsed;

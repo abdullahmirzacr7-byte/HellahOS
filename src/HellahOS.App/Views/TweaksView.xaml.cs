@@ -11,7 +11,7 @@ namespace HellahOS.App.Views;
 /// <summary>صفحة التعديلات: بطاقة لكل تعديل مع بحث، فلتر مستوى الأمان، تفاصيل، وتطبيق/تراجع.</summary>
 public partial class TweaksView : UserControl, Ui.IRefreshable
 {
-    private enum TweakFilter { All, Safe, Moderate, Advanced }
+    private enum TweakFilter { All, Applied, Safe, Moderate, Advanced }
 
     private static readonly TweakEngine Engine = new();
 
@@ -29,15 +29,19 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
     private TweakFilter _filter = TweakFilter.All;
     private bool _busy;
 
+    // حالات التعديلات تُقرأ مرة واحدة خارج الواجهة (Task.Run) ثم تُستعمل للعرض والفلترة
+    private readonly Dictionary<string, TweakState> _states = new();
+    private bool _statesLoaded;
+
     public TweaksView(TweakCategory category)
     {
         InitializeComponent();
         _category = category;
         _categoryTweaks = BuiltInTweaks.Everything().Where(t => t.Category == category).ToList();
-        Build();
+        Refresh();
     }
 
-    public void RefreshView() => Build();
+    public void RefreshView() => Refresh();
 
     string Query => _searchText;
 
@@ -108,6 +112,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         int advanced = _categoryTweaks.Count(t => t.Safety == SafetyLevel.Advanced);
 
         AddFilterButton(filterRow, $"الكل ({_categoryTweaks.Count})", TweakFilter.All);
+        AddFilterButton(filterRow, $"مفعّلة ({_categoryTweaks.Count(IsApplied)})", TweakFilter.Applied);
         AddFilterButton(filterRow, $"آمن ({safe})", TweakFilter.Safe);
         AddFilterButton(filterRow, $"متوسط ({moderate})", TweakFilter.Moderate);
         AddFilterButton(filterRow, $"متقدم ({advanced})", TweakFilter.Advanced);
@@ -126,6 +131,26 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
 
         ApplyList();
     }
+
+    // ===== تحميل الحالات خارج الواجهة =====
+    void Refresh()
+    {
+        _statesLoaded = false;
+        Build();
+        _ = LoadStatesAsync();
+    }
+
+    async Task LoadStatesAsync()
+    {
+        var tweaks = _categoryTweaks.ToList();
+        var snapshot = await Task.Run(() => tweaks.Select(t => (t.Id, State: Engine.Inspect(t))).ToList());
+        foreach (var (id, state) in snapshot) _states[id] = state;
+        _statesLoaded = true;
+        Build();
+    }
+
+    bool IsApplied(TweakDefinition t) =>
+        _states.TryGetValue(t.Id, out var s) && s is TweakState.Applied or TweakState.RequiresRestart or TweakState.PartiallyApplied;
 
     void AddFilterButton(WrapPanel row, string text, TweakFilter filter)
     {
@@ -174,7 +199,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         foreach (var kv in _filterButtons)
         {
             bool active = kv.Key == _filter;
-            kv.Value.Background = active ? Ui.Solid("#1B2C47") : Ui.Solid("#141C24");
+            kv.Value.Background = active ? Ui.Brush("PrimarySoft") : Ui.Brush("FieldBrush");
             kv.Value.BorderBrush = active ? Ui.Brush("PrimaryBrush") : Ui.Brush("BorderStrong");
             kv.Value.Foreground = active ? Ui.Brush("AccentText") : Ui.Brush("TextBrush");
         }
@@ -185,7 +210,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         foreach (var kv in _scopeButtons)
         {
             bool active = kv.Key == _scope;
-            kv.Value.Background = active ? Ui.Solid("#1B2C47") : Ui.Solid("#141C24");
+            kv.Value.Background = active ? Ui.Brush("PrimarySoft") : Ui.Brush("FieldBrush");
             kv.Value.BorderBrush = active ? Ui.Brush("PrimaryBrush") : Ui.Brush("BorderStrong");
             kv.Value.Foreground = active ? Ui.Brush("AccentText") : Ui.Brush("TextBrush");
         }
@@ -201,9 +226,29 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
     {
         _listHost.Children.Clear();
 
+        if (!_statesLoaded)
+        {
+            _listHost.Children.Add(new TextBlock
+            {
+                Text = "جارٍ قراءة حالة التعديلات…",
+                Style = (Style)Application.Current!.FindResource("TblMuted"),
+                Margin = new Thickness(0, 18, 0, 0),
+                HorizontalAlignment = HorizontalAlignment.Center,
+            });
+            _summary.Text = "جارٍ التحميل…";
+            return;
+        }
+
         var query = _searchText.Trim();
         var items = _categoryTweaks
-            .Where(t => _filter == TweakFilter.All || t.Safety == (_filter == TweakFilter.Safe ? SafetyLevel.Safe : _filter == TweakFilter.Moderate ? SafetyLevel.Moderate : SafetyLevel.Advanced))
+            .Where(t => _filter switch
+            {
+                TweakFilter.All => true,
+                TweakFilter.Applied => IsApplied(t),
+                TweakFilter.Safe => t.Safety == SafetyLevel.Safe,
+                TweakFilter.Moderate => t.Safety == SafetyLevel.Moderate,
+                _ => t.Safety == SafetyLevel.Advanced,
+            })
             .Where(t => query.Length == 0
                         || t.Name.Contains(query, StringComparison.OrdinalIgnoreCase)
                         || t.Description.Contains(query, StringComparison.OrdinalIgnoreCase))
@@ -223,11 +268,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
                 _listHost.Children.Add(BuildCard(tweak));
         }
 
-        int applied = _categoryTweaks.Count(t =>
-        {
-            var s = Engine.Inspect(t);
-            return s == TweakState.Applied || s == TweakState.RequiresRestart;
-        });
+        int applied = _categoryTweaks.Count(IsApplied);
 
         _summary.Text = $"يعرض {items.Count} من {_categoryTweaks.Count} تعديلًا · {applied} مطبقًا";
     }
@@ -244,7 +285,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
     // ===== البطاقة =====
     Border BuildCard(TweakDefinition tweak)
     {
-        var state = Engine.Inspect(tweak);
+        var state = _states.TryGetValue(tweak.Id, out var cached) ? cached : TweakState.NotApplied;
         bool applied = state is TweakState.Applied or TweakState.RequiresRestart or TweakState.PartiallyApplied;
         bool unsupported = state == TweakState.Unsupported;
         bool blockedAdmin = unsupported && tweak.RequiresAdmin && !Engine.Environment.IsAdmin;
@@ -301,7 +342,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         // ===== المواصفات =====
         var meta = new Border
         {
-            Background = Ui.Solid("#141C24"),
+            Background = Ui.Brush("FieldBrush"),
             CornerRadius = new CornerRadius(8),
             Padding = new Thickness(11, 10, 11, 10),
             Margin = new Thickness(0, 12, 0, 0),
@@ -368,7 +409,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         // ===== التفاصيل الموسّعة =====
         var details = new Border
         {
-            Background = Ui.Solid("#131B23"),
+            Background = Ui.Brush("CardAltBrush"),
             CornerRadius = new CornerRadius(10),
             Padding = new Thickness(12, 11, 12, 11),
             Margin = new Thickness(0, 10, 0, 0),

@@ -24,23 +24,53 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
     public DashboardView()
     {
         InitializeComponent();
-        Build();
+        _ = BuildAsync();
     }
 
-    public void RefreshView() => Build();
+    public void RefreshView() => _ = BuildAsync();
 
-    void Build()
+    /// <summary>القراءات الثقيلة (WMI وسجل Windows وسجل العمليات) تُجمع خارج واجهة المستخدم ثم تُرسم.</summary>
+    sealed record Snapshot(SystemEnvironment Env, int Cpu, long RamAvail, string Gpu, int Applied,
+        List<LogEntry> Logs);
+
+    async Task BuildAsync()
     {
         RootPanel.Children.Clear();
-                _statusHost.Children.Clear();
-                _levelButtons.Clear();
+        RootPanel.Children.Add(new TextBlock
+        {
+            Text = "جارٍ قراءة حالة الجهاز…",
+            Style = (Style)Application.Current!.FindResource("TblMuted"),
+            Margin = new Thickness(0, 24, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
 
-        var env = SystemEnvironment.Detect();
-        var (cpuLoad, ramAvailable) = ReadLiveStats();
+        var tweaks = _tweaks;
+        var engine = _engine;
+        var snap = await Task.Run(() =>
+        {
+            var env = SystemEnvironment.Detect();
+            var (cpu, ram) = ReadLiveStats();
+            var gpu = ReadGpuName();
+            int applied = tweaks.Count(t => engine.Inspect(t) == TweakState.Applied);
+            var logs = new OperationLogger().ReadAll(30).OrderByDescending(e => e.Timestamp).ToList();
+            return new Snapshot(env, cpu, ram, gpu, applied, logs);
+        });
+        Build(snap);
+    }
+
+    void Build(Snapshot snap)
+    {
+        RootPanel.Children.Clear();
+        _statusHost.Children.Clear();
+        _levelButtons.Clear();
+
+        var env = snap.Env;
+        var cpuLoad = snap.Cpu;
+        var ramAvailable = snap.RamAvail;
         var drive = new DriveInfo("C");
-        var gpu = ReadGpuName();
-        int applied = _tweaks.Count(t => _engine.Inspect(t) == TweakState.Applied);
-        var logs = new OperationLogger().ReadAll(30).OrderByDescending(e => e.Timestamp).ToList();
+        var gpu = snap.Gpu;
+        int applied = snap.Applied;
+        var logs = snap.Logs;
 
         if (!env.IsAdmin)
         {

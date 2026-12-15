@@ -91,7 +91,7 @@ public partial class RepairView : UserControl, Ui.IRefreshable
 
             var command = new Border
             {
-                Background = Ui.Solid("#0E141C"),
+                Background = Ui.Brush("SidebarBrush"),
                 CornerRadius = new CornerRadius(8),
                 Padding = new Thickness(11, 9, 11, 9),
                 Margin = new Thickness(0, 10, 0, 0),

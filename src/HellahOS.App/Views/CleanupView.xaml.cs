@@ -114,7 +114,7 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
         Grid.SetColumn(texts, 1);
         header.Children.Add(texts);
 
-        var sizeBg = cat.SizeBytes > 0 ? Ui.Solid("#1B2C47") : Ui.Solid("#141C24");
+        var sizeBg = cat.SizeBytes > 0 ? Ui.Brush("PrimarySoft") : Ui.Brush("FieldBrush");
         var sizeText = cat.SizeBytes > 0 ? Ui.Brush("AccentText") : Ui.Brush("MutedTextBrush");
         var size = Ui.Chip(Ui.FormatSize(cat.SizeBytes), sizeText, sizeBg);
         Grid.SetColumn(size, 2);
