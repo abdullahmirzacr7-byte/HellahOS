@@ -31,7 +31,7 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
 
     /// <summary>القراءات الثقيلة (WMI وسجل Windows وسجل العمليات) تُجمع خارج واجهة المستخدم ثم تُرسم.</summary>
     sealed record Snapshot(SystemEnvironment Env, int Cpu, long RamAvail, string Gpu, int Applied,
-        List<LogEntry> Logs);
+        List<LogEntry> Logs, string Plan);
 
     async Task BuildAsync()
     {
@@ -53,7 +53,7 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
             var gpu = ReadGpuName();
             int applied = tweaks.Count(t => engine.Inspect(t) == TweakState.Applied);
             var logs = new OperationLogger().ReadAll(30).OrderByDescending(e => e.Timestamp).ToList();
-            return new Snapshot(env, cpu, ram, gpu, applied, logs);
+            return new Snapshot(env, cpu, ram, gpu, applied, logs, ReadActivePowerPlan());
         });
         Build(snap);
     }
@@ -131,7 +131,7 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
         string? processor = Environment.GetEnvironmentVariable("PROCESSOR_IDENTIFIER");
         if (string.IsNullOrWhiteSpace(processor)) processor = "غير معروف";
 
-        string power = ReadActivePowerPlan().Replace("\r", " ").Replace("\n", " ");
+        string power = snap.Plan.Replace("\r", " ").Replace("\n", " ");
 
         deviceStack.Children.Add(Ui.InfoGrid(new (string, string)[]
         {
@@ -308,6 +308,8 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
                 var result = await Task.Run(() => _engine.ApplyBatch(_tweaks, level));
                 RefreshView();
                 SetStatus(result.Failed > 0, result.Failed > 0 ? "انتهى التطبيق بتحذير" : "اكتمل التطبيق", result.Summary);
+                if (result.Applied > 0 && _tweaks.Any(t => t.RequiresRestart))
+                    Ui.OfferRestart(Window.GetWindow(this), "التطبيق الجماعي");
             }
             catch (Exception ex)
             {

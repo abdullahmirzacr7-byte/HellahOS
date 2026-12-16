@@ -473,9 +473,13 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
     async Task ApplyOrRevertAsync(TweakDefinition tweak, TweakState currentState, Button button)
     {
         button.IsEnabled = false;
+        button.Content = "جارٍ التنفيذ…";
         bool reverting = currentState is TweakState.Applied or TweakState.RequiresRestart or TweakState.PartiallyApplied;
         SetStatus(false, "جارٍ التنفيذ",
-            reverting ? "يُستعاد الإعداد السابق المحفوظ..." : "يُطبّق التعديل بعد حفظ القيمة الأصلية...");
+            reverting ? "يُستعاد الإعداد السابق المحفوظ..."
+            : tweak.Safety == SafetyLevel.Advanced
+                ? "يُنشأ أولًا نقطة استعادة للنظام، وقد يستغرق ذلك حتى دقيقة. لا تُغلق التطبيق."
+                : "يُطبّق التعديل بعد حفظ القيمة الأصلية...");
 
         try
         {
@@ -483,6 +487,8 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
             RefreshView();
             bool bad = result.State is TweakState.Failed or TweakState.PartiallyApplied;
             SetStatus(bad, bad ? "تعذّر التنفيذ" : "اكتمل التنفيذ", result.Message);
+            if (!bad && result.State == TweakState.RequiresRestart)
+                Ui.OfferRestart(Window.GetWindow(this), tweak.Name);
         }
         catch (Exception ex)
         {
@@ -529,6 +535,8 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
             var result = await Task.Run(() => Engine.ApplyBatch(_categoryTweaks, maxSafety));
             RefreshView();
             SetStatus(result.Failed > 0, result.Failed > 0 ? "انتهى التطبيق بتحذير" : "اكتمل التطبيق", result.Summary);
+            if (result.Applied > 0 && _categoryTweaks.Any(t => t.RequiresRestart && t.Safety <= maxSafety))
+                Ui.OfferRestart(Window.GetWindow(this), "التطبيق الجماعي");
         }
         catch (Exception ex)
         {

@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.Threading.Tasks;
@@ -20,12 +20,21 @@ public partial class BackupView : UserControl, Ui.IRefreshable
     public BackupView()
     {
         InitializeComponent();
-        Build();
+        _ = BuildAsync();
     }
 
-    public void RefreshView() => Build();
+    public void RefreshView() => _ = BuildAsync();
 
-    void Build()
+    /// <summary>حالات التعديلات تُقرأ في الخلفية حتى لا تتجمد الواجهة عند فتح الصفحة.</summary>
+    async Task BuildAsync()
+    {
+        var tweaks = Everything().ToList();
+        var engine = _engine;
+        var states = await Task.Run(() => tweaks.ToDictionary(t => t.Id, t => engine.Inspect(t)));
+        Build(states);
+    }
+
+    void Build(IReadOnlyDictionary<string, TweakState> states)
     {
         RootPanel.Children.Clear();
 
@@ -142,7 +151,7 @@ public partial class BackupView : UserControl, Ui.IRefreshable
         int appliedCount = 0;
         foreach (var tweak in Everything())
         {
-            var state = _engine.Inspect(tweak);
+            var state = states.TryGetValue(tweak.Id, out var known) ? known : TweakState.NotApplied;
             if (state is not (TweakState.Applied or TweakState.RequiresRestart)) continue;
             appliedCount++;
 
@@ -246,7 +255,7 @@ public partial class BackupView : UserControl, Ui.IRefreshable
         {
             Ui.Info("تعذر الإنشاء", ex.Message, Window.GetWindow(this));
         }
-        Build();
+        _ = BuildAsync();
     }
 
     async Task RevertAsync(TweakDefinition tweak, Button button)
@@ -262,7 +271,7 @@ public partial class BackupView : UserControl, Ui.IRefreshable
         {
             Ui.Info("حدث خطأ", ex.Message, Window.GetWindow(this));
         }
-        Build();
+        _ = BuildAsync();
     }
 
     void ExportLogs()

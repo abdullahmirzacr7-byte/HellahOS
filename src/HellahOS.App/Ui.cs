@@ -477,6 +477,26 @@ public static class Ui
 }
 
 // ===== نوافذ تأكيد/معلومات (مقاسحة موحّدة) =====
+    /// <summary>يعرض نافذة وسط الشاشة لإعادة التشغيل بعد تعديلات تحتاجها، مع إمكانية الإلغاء خلال 30 ثانية.</summary>
+    public static void OfferRestart(Window? owner, string reason)
+    {
+        bool restart = Confirm("إعادة التشغيل مطلوبة",
+            $"{reason}\n\nبعض التعديلات لا تكتمل إلا بعد إعادة التشغيل.\nهل تريد إعادة التشغيل الآن؟",
+            "إعادة التشغيل الآن", "لاحقًا", danger: false, owner: owner);
+        if (!restart) return;
+
+        System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown",
+            "/r /t 30 /c \"Hellah OS: إعادة تشغيل بعد تطبيق التعديلات\"")
+        { UseShellExecute = false, CreateNoWindow = true });
+
+        bool cancel = Confirm("سيُعاد تشغيل الجهاز خلال 30 ثانية",
+            "اضغط «إلغاء إعادة التشغيل» لإيقافها، أو «تركها» للمتابعة.",
+            "إلغاء إعادة التشغيل", "تركها", danger: true, owner: owner);
+        if (cancel)
+            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("shutdown", "/a")
+            { UseShellExecute = false, CreateNoWindow = true });
+    }
+
     public static bool Confirm(string title, string message, string confirmText = "تأكيد", string cancelText = "إلغاء", bool danger = false, Window? owner = null)
     {
         bool result = false;
