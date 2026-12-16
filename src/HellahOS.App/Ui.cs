@@ -298,6 +298,16 @@ public static class Ui
         return tile;
     }
 
+    /// <summary>يربط عنصرًا بحاضن جديد بفصله أولًا عن حاضنه السابق — يمنع خطأ
+    /// «already the logical child» عند إعادة بناء الصفحات.</summary>
+    public static void Attach(Panel parent, UIElement child)
+    {
+        var old = (child as FrameworkElement)?.Parent as Panel;
+        if (ReferenceEquals(parent, old)) return;
+        old?.Children.Remove(child);
+        parent.Children.Add(child);
+    }
+
     public static Grid InfoGrid((string Label, string Value)[] rows)
     {
         var grid = new Grid();

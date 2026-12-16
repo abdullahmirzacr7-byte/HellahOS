@@ -82,12 +82,12 @@ public partial class ServicesView : UserControl, Ui.IRefreshable
         _summary.Foreground = Ui.Brush("FaintTextBrush");
         _summary.Margin = new Thickness(0, 10, 0, 0);
         _summary.TextAlignment = TextAlignment.Right;
-        stack.Children.Add(_summary);
+        Ui.Attach(stack, _summary);
 
         toolbar.Child = stack;
         RootPanel.Children.Add(toolbar);
-        RootPanel.Children.Add(_statusHost);
-        RootPanel.Children.Add(_listHost);
+        Ui.Attach(RootPanel, _statusHost);
+        Ui.Attach(RootPanel, _listHost);
     }
 
     void OnSearchChanged(object? sender, TextChangedEventArgs e) => RefreshList();

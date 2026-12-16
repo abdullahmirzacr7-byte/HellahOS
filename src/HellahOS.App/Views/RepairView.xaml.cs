@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using System.IO;
 using System.Threading.Tasks;
 using HellahOS.Core.Repair;
 
@@ -139,7 +140,57 @@ public partial class RepairView : UserControl, Ui.IRefreshable
             RootPanel.Children.Add(card);
         }
 
-        RootPanel.Children.Add(_statusHost);
+        Ui.Attach(RootPanel, BuildMalwarebytesCard());
+
+        Ui.Attach(RootPanel, _statusHost);
+    }
+
+    /// <summary>أداة جانبية بسيطة: Malwarebytes — إن كان مثبتًا يشغّل الفحص، وإلا يفتح صفحة التنزيل الرسمية.</summary>
+    Border BuildMalwarebytesCard()
+    {
+        string[] paths =
+        [
+            Environment.ExpandEnvironmentVariables(@"%ProgramFiles%\Malwarebytes\Anti-Malware\mbam.exe"),
+            Environment.ExpandEnvironmentVariables(@"%ProgramFiles(x86)%\Malwarebytes\Anti-Malware\mbam.exe"),
+        ];
+        var mbam = paths.FirstOrDefault(File.Exists);
+
+        var card = Ui.Card(new Thickness(0, 0, 0, 10), 16);
+        var content = new StackPanel();
+        var header = new StackPanel { Orientation = Orientation.Horizontal };
+        header.Children.Add(Ui.IconTile("shield", Ui.Brush("SuccessBrush"), 40));
+        var texts = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
+        texts.Children.Add(new TextBlock
+        {
+            Text = "فحص الفيروسات (Malwarebytes)",
+            Style = (Style)Application.Current!.FindResource("TblCardTitle"),
+        });
+        texts.Children.Add(new TextBlock
+        {
+            Text = mbam is null
+                ? "غير مثبت — الزر يفتح صفحة التنزيل الرسمية، وبعد التثبيت يصبح تشغيل الفحص مباشرًا."
+                : "مثبت على جهازك — الزر يشغّل Malwarebytes لبدء الفحص.",
+            Style = (Style)Application.Current!.FindResource("TblMicro"),
+            Foreground = Ui.Brush("MutedTextBrush"),
+            TextWrapping = TextWrapping.Wrap,
+        });
+        header.Children.Add(texts);
+        content.Children.Add(header);
+
+        var scan = Ui.Button(mbam is null ? "فتح صفحة تنزيل Malwarebytes" : "تشغيل Malwarebytes وفحص الجهاز", "BtnSecondary");
+        scan.MinHeight = 38;
+        scan.Margin = new Thickness(0, 14, 0, 0);
+        scan.Click += (_, _) =>
+        {
+            if (mbam is not null)
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(mbam) { UseShellExecute = true });
+            else
+                System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(
+                    "https://www.malwarebytes.com/mwb-download") { UseShellExecute = true });
+        };
+        content.Children.Add(scan);
+        card.Child = content;
+        return card;
     }
 
     async Task RunAsync(RepairTool tool, TextBlock output, Button button)

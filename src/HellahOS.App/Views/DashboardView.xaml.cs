@@ -227,7 +227,7 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
         bulkStack.Children.Add(Ui.SectionTitle(
             "تطبيق شامل بضغطة زر",
             "اختر مستوى التطبيق — يطبق التعديلات المناسبة له فقط. كل تعديل يُحفظ أصله ويمكن التراجع عنه."));
-        bulkStack.Children.Add(_statusHost);
+        Ui.Attach(bulkStack, _statusHost);
 
         var row = new WrapPanel { Margin = new Thickness(0, 4, 0, 0) };
         AddLevelButton(row, "بسيط", "آمن فقط", SafetyLevel.Safe, "يُطبّق آمن فقط");

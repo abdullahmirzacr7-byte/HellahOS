@@ -76,7 +76,7 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
 
         bulk.Child = bulkStack;
         RootPanel.Children.Add(bulk);
-        RootPanel.Children.Add(_statusHost);
+        Ui.Attach(RootPanel, _statusHost);
 
         // ===== الفئات =====
         foreach (var cat in categories)
