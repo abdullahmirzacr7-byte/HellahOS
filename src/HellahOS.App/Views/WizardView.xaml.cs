@@ -1,4 +1,4 @@
-using System.Windows;
+﻿using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
 using System.IO;
@@ -39,8 +39,8 @@ public partial class WizardView : UserControl, Ui.IRefreshable
         RootPanel.Children.Clear();
 
         RootPanel.Children.Add(Ui.SectionTitle(
-            "معالج التحسين",
-            "ثلاث خطوات واضحة: اختر المستوى، راجع كل ما سيتغير، ثم نفّذ. لا يتغير شيء قبل موافقتك."));
+            "Debloat",
+            "تنظيف Windows خطوة بخطوة: اختر المستوى، راجع كل ما سيتغير، ثم نفّذ. لا يتغير شيء قبل موافقتك."));
 
         switch (step)
         {
