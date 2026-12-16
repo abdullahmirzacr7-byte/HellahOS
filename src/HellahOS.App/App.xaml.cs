@@ -9,6 +9,7 @@ public partial class App : Application
     protected override void OnStartup(StartupEventArgs e)
     {
         base.OnStartup(e);
+        HellahOS.Core.Update.UpdateChecker.CleanupOldVersion(); // تنظيف exe التحديث السابق
         // حماية عامة: أي خطأ غير مُتوقع يظهر رسالة مفهومة بدل إغلاق التطبيق (القسم 13: معالجة الأخطاء)
         Dispatcher.UnhandledException += (_, args) =>
         {

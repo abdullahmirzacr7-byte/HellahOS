@@ -5,6 +5,7 @@ using System.Windows.Media;
 using HellahOS.Core.Models;
 using HellahOS.Core.SystemInfo;
 using HellahOS.Core.Tweaks;
+using HellahOS.Core.Update;
 using HellahOS.App.Views;
 
 namespace HellahOS.App;
@@ -25,6 +26,44 @@ public partial class MainWindow : Window
         BuildTopActions();
 
         Navigate("dashboard");
+
+        // فحص التحديثات تلقائيًا بعد فتح النافذة — يعرض إشعارًا فقط عند توفر إصدار أحدث
+        Loaded += (_, _) => _ = CheckForUpdateAsync();
+    }
+
+    /// <summary>فحص إصدار جديد عند التشغيل: إشعار واضح + زر تحديث مباشر (تنزيل ثم استبدال وإعادة تشغيل).</summary>
+    async Task CheckForUpdateAsync()
+    {
+        try
+        {
+            var current = UpdateChecker.CurrentVersion;
+            var info = await UpdateChecker.CheckAsync(current);
+            if (info is null) return; // لا جديد أو تعذر الفحص — لا إزعاج للمستخدم
+
+            var nl = Environment.NewLine;
+            string notes = string.IsNullOrWhiteSpace(info.Notes) ? "" :
+                nl + (info.Notes.Length > 300 ? info.Notes[..300] + "…" : info.Notes)
+                    .Replace('\r', ' ').Replace('\n', ' ');
+            bool updateNow = Ui.Confirm("إصدار جديد متاح",
+                "الإصدار " + info.Version + " متاح للتنزيل (الحالي " + current + ")." + notes + nl + nl +
+                "التحديث ينزّل الملف الجديد ويتحقق منه ثم يعيد تشغيل التطبيق تلقائيًا. تحديث الآن؟",
+                "تحديث الآن", "لاحقًا", danger: false, owner: this);
+            if (!updateNow) return;
+
+            var tmp = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "HellahOS-update.exe");
+            MessageBox.Show(this,
+                "جارٍ تنزيل التحديث… لا تُغلق التطبيق. ستُعاد تشغيله تلقائيًا عند الاكتمال.",
+                "تحديث Hellah OS", MessageBoxButton.OK, MessageBoxImage.Information);
+            await UpdateChecker.DownloadAsync(info, tmp);
+            UpdateChecker.ApplyAndRestart(tmp);
+        }
+        catch (Exception ex)
+        {
+            MessageBox.Show(this,
+                "تعذر إكمال التحديث: " + ex.Message + Environment.NewLine +
+                "يمكنك تنزيل الإصدار الجديد يدويًا من صفحة الإصدارات.",
+                "تحديث Hellah OS", MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
     }
 
     private sealed record Page(string Key, string Title, string Icon, string Subtitle);
