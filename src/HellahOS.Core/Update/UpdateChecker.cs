@@ -13,8 +13,8 @@ public record UpdateInfo(string Version, string? DownloadUrl, string? Notes, str
 /// </summary>
 public static class UpdateChecker
 {
-    /// <summary>اسم حساب المستودع — يُضبط مرة واحدة عند إنشاء مستودع GitHub العام.</summary>
-    public const string Owner = "abdullah";
+    /// <summary>اسم حساب المستودع — يُضبط مرة واحدة عند إنشاء مستودع GitHub عام.</summary>
+    public const string Owner = "abdullahmirzacr7-byte";
     /// <summary>اسم المستودع على GitHub.</summary>
     public const string Repo = "HellahOS";
 
@@ -84,14 +84,33 @@ public static class UpdateChecker
         if (string.IsNullOrWhiteSpace(info.DownloadUrl))
             throw new InvalidOperationException("لا يوجد رابط تنزيل في معلومات التحديث.");
 
-        using var client = new HttpClient();
-        using var req = new HttpRequestMessage(HttpMethod.Get, info.DownloadUrl);
-        req.Headers.Add("User-Agent", "HellahOS-Updater");
-        using var resp = await client.SendAsync(req);
-        resp.EnsureSuccessStatusCode();
-        await using var src = await resp.Content.ReadAsStreamAsync();
-        await using var dst = File.Create(destPath);
-        await src.CopyToAsync(dst);
+        // الملفات كبيرة (100+ ميجا) والاتصال قد يكون بطيئًا — مهلة أطول ومحاولة إضافية قبل الفشل.
+        Exception? lastError = null;
+        for (int attempt = 1; attempt <= 2; attempt++)
+        {
+            try
+            {
+                using var client = new HttpClient { Timeout = TimeSpan.FromMinutes(20) };
+                using var req = new HttpRequestMessage(HttpMethod.Get, info.DownloadUrl);
+                req.Headers.Add("User-Agent", "HellahOS-Updater");
+                using var resp = await client.SendAsync(req);
+                resp.EnsureSuccessStatusCode();
+                await using var src = await resp.Content.ReadAsStreamAsync();
+                await using var dst = File.Create(destPath);
+                await src.CopyToAsync(dst);
+                lastError = null;
+                break;
+            }
+            catch (Exception ex)
+            {
+                lastError = ex;
+                try { if (File.Exists(destPath)) File.Delete(destPath); } catch { /* لا يهم */ }
+                if (attempt == 2) break;
+                await Task.Delay(TimeSpan.FromSeconds(3));
+            }
+        }
+
+        if (lastError is not null) throw lastError;
 
         if (!string.IsNullOrWhiteSpace(info.Sha256))
         {
