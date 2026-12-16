@@ -58,7 +58,9 @@ public partial class MainWindow : Window
         Group("النظام",
             P("services", "إدارة الخدمات", "server", "إعداد بدء تشغيل الخدمات مع حماية الخدمات الأساسية."),
             P("cleanup", "تنظيف النظام", "trash", "افحص مساحات النظام قبل الحذف، وتجنّب الملفات القيد الاستخدام."),
-            P("repair", "إصلاح النظام", "tool", "أدوات تشخيص وإصلاح SFC وDISM والشبكة."),
+            P("wizard", "معالج التحسين", "sparkles", "تنظيف Windows خطوة بخطوة: اختر المستوى، راجع كل تغيير، ثم نفّذ."),
+            P("wizard", "معالج التحسين", "sparkles", "تنظيف Windows خطوة بخطوة: اختر المستوى، راجع كل تغيير، ثم نفّذ."),
+        P("repair", "إصلاح النظام", "tool", "أدوات تشخيص وإصلاح SFC وDISM والشبكة."),
             P("backup", "النسخ الاحتياطي", "database", "نقاط استعادة، تراجع التعديلات، وتصدير السجلات."));
 
         Group("عام",
@@ -366,6 +368,7 @@ ContentHost.Content = view;
         P("privacy", "الخصوصية والأمان", "shield", "إعدادات خصوصية وتشخيص — بدون أي تعديل على الحماية أو الجدار الناري."),
         P("services", "إدارة الخدمات", "server", "إعداد بدء تشغيل الخدمات مع حماية الخدمات الأساسية."),
         P("cleanup", "تنظيف النظام", "trash", "افحص مساحات النظام قبل الحذف، وتجنّب الملفات القيد الاستخدام."),
+        P("wizard", "معالج التحسين", "sparkles", "تنظيف Windows خطوة بخطوة: اختر المستوى، راجع كل تغيير، ثم نفّذ."),
         P("repair", "إصلاح النظام", "tool", "أدوات تشخيص وإصلاح SFC وDISM والشبكة."),
         P("backup", "النسخ الاحتياطي", "database", "نقاط استعادة، تراجع التعديلات، وتصدير السجلات."),
         P("customization", "تخصيص Windows", "layout", "تخصيص الواجهة والتفاعل في Windows."),
@@ -382,6 +385,7 @@ ContentHost.Content = view;
         "customization" => new TweaksView(TweakCategory.Customization),
         "services" => new ServicesView(),
         "cleanup" => new CleanupView(),
+        "wizard" => new WizardView(),
         "repair" => new RepairView(),
         "backup" => new BackupView(),
         "settings" => new SettingsView(),
