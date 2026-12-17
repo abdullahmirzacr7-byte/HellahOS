@@ -73,7 +73,7 @@ dotnet run --project src/HellahOS.App    # تشغيل
 - ملاحظة: لوحة المفاتيح في نافذة الخلفية لا تُستقبل (`background_unavailable` لـ text_input)، لذلك لم يُختبر الكتابة في حقل البحث آليًا؛ الفلاتر والبنى تعمل.
 
 ## 7. النشر والتحديث التلقائي (2026-12-15)
-- المستودع العام: `github.com/abdullahmirzacr7-byte/HellahOS` (README فقط — الكود مش منشور علنًا عشان حزم التعديلات الخارجية).
+- المستودع العام: `github.com/abdullahmirzacr7-byte/HellahOS` — الكود المصدري منشور (2026-12-16): الفرع `main` = كود الإصدار المنشور (master المحلي)، والفرعان `ui-v3-wip` و`personal` مدفوعان كنسخ احتياطية. التحقق بعد الدفع: main يحتوي src/tests/docs/README، وSHA-256 للـ exe المنشور مطابق بين نص الـ release والبناء المحلي والملف المنزّل فعليًا.
 - الإصدار `v1.0.1` (الحد الأحدث): `HellahOS.App.exe` (single-file self-contained، 162,996,612 بايت، SHA256 `d087134aadfae57c0680df574c0830f263803df878aced2e12ab1d7842404acc`). إصدار v1.0.0 اتشال لأن فيه عيب في مهلة تنزيل الملف الكبير.
 - `UpdateChecker.Owner` صُحّح من `abdullah` إلى `abdullahmirzacr7-byte` (كان الفحص بيرجع 404 فالتحديث كان معطّل).
 - إصلاح في 1.0.1: `DownloadAsync` كان بيميل HttpClient بـ100 ثانية والملف 163 ميجا → اتقطع. الصار 20 دقيقة + محاولة ثانية + حذف الملف الناقص.
