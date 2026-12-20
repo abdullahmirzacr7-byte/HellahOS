@@ -18,6 +18,7 @@ public partial class ServicesView : UserControl, Ui.IRefreshable
     private TextBox _searchBox = null!;
     private List<ServiceInfo> _all = new();
     private bool _loading;
+    private bool _acting; // أثناء تنفيذ تغيير بدء تشغيل خدمة
 
     public ServicesView()
     {
@@ -260,13 +261,17 @@ public partial class ServicesView : UserControl, Ui.IRefreshable
         content.Children.Add(header);
 
         var actions = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 12, 0, 0) };
+        // قاعدة الأمان 14: الخدمة الأساسية المحمية لا يُعرض تعديلها إطلاقًا — لا تعطيل ولا يدوي/تلقائي
+        // (كانت أزرار يدوي/تلقائي متاحة للخدمات المحمية فتغيّرت خدمات أساسية عبرها).
         actions.Children.Add(ActionButton("تعطيل", svc, ServiceStartMode.Disabled,
             protectedSvc || !svc.SafeToDisable,
-            protectedSvc ? "خدمة أساسية محمية من Hellah OS (قاعدة الأمان 14)." :
+            protectedSvc ? "خدمة أساسية محمية من Hellah OS (قاعدة الأمان 14). لا تُعدَّل." :
             !svc.SafeToDisable ? "هذه الخدمة ليست مناسبة للمعطّل (قد تؤثر على النظام) — راجع التوصية أعلاه." :
             null));
-        actions.Children.Add(ActionButton("يدوي", svc, ServiceStartMode.Manual, false, null));
-        actions.Children.Add(ActionButton("تلقائي", svc, ServiceStartMode.Automatic, false, null));
+        actions.Children.Add(ActionButton("يدوي", svc, ServiceStartMode.Manual, protectedSvc,
+            protectedSvc ? "خدمة أساسية محمية (قاعدة الأمان 14) — لا يُسمح بتعديل بدء تشغيلها." : null));
+        actions.Children.Add(ActionButton("تلقائي", svc, ServiceStartMode.Automatic, protectedSvc,
+            protectedSvc ? "خدمة أساسية محمية (قاعدة الأمان 14) — لا يُسمح بتعديل بدء تشغيلها." : null));
         content.Children.Add(actions);
 
         card.Child = content;
@@ -295,6 +300,7 @@ public partial class ServicesView : UserControl, Ui.IRefreshable
         b.Click += async (_, _) =>
         {
             if (b.IsEnabled != true) return;
+            if (_acting) return; // لا يُنفَّذ تغييران على الخدمات في نفس الوقت
             string target = mode switch
             {
                 System.ServiceProcess.ServiceStartMode.Disabled => "معطّل",
@@ -309,11 +315,32 @@ public partial class ServicesView : UserControl, Ui.IRefreshable
                 owner: Window.GetWindow(this));
             if (!confirmed) return;
 
+            _acting = true;
+            var originalContent = b.Content;
             b.IsEnabled = false;
-            var (ok, message) = await Task.Run(() => _manager.SetStartType(svc.Name, mode));
-            Ui.Info(ok ? "تم" : "تنبيه", message, Window.GetWindow(this));
-            _all = new List<ServiceInfo>();
-            await LoadAsync(true);
+            b.Content = Ui.BusyContent("جارٍ التغيير…"); // دائرة متحركة: عمل جارٍ لا شاشة مجمّدة
+            _statusHost.Children.Clear();
+            _statusHost.Children.Add(Ui.Banner(false, false, "جارٍ التغيير",
+                $"يُغيَّر بدء تشغيل «{svc.DisplayName}» إلى {target} — قد يستغرق ذلك حتى دقيقة.", null, null));
+
+            try
+            {
+                var (ok, message) = await Task.Run(() => _manager.SetStartType(svc.Name, mode));
+                Ui.Info(ok ? "تم" : "تنبيه", message, Window.GetWindow(this));
+                _all = new List<ServiceInfo>();
+                await LoadAsync(true);
+            }
+            catch (Exception ex)
+            {
+                Ui.Info("حدث خطأ أثناء التغيير", ex.Message, Window.GetWindow(this));
+            }
+            finally
+            {
+                _acting = false;
+                // الزر يُعاد بناؤه مع تحديث القائمة عادة؛ هذا للسلامة فقط
+                b.Content = originalContent;
+                b.IsEnabled = true;
+            }
         };
 
         return b;

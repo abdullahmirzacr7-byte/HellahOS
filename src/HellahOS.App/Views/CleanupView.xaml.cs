@@ -17,18 +17,46 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
     public CleanupView()
     {
         InitializeComponent();
-        Build();
+        _ = BuildAsync();
     }
 
-    public void RefreshView() => Build();
+    public void RefreshView() => _ = BuildAsync();
 
-    void Build()
+    // فئات آخر فحص — يُستعملها التنظيف الشامل لبناء رسالة التأكيد دون مسح جديد على خيط الواجهة
+    private IReadOnlyList<CleanupCategory> _cats = Array.Empty<CleanupCategory>();
+
+    /// <summary>فحص الفئات (DirSize يمشي على كل الملفات بما فيها سلة المحذوفات) خارج خيط الواجهة —
+    /// كان متزامنًا في Build() فتتجمد الصفحة عند فتحها أو بعد كل تنظيف.</summary>
+    async Task BuildAsync()
+    {
+        RootPanel.Children.Clear();
+        _statusHost.Children.Clear();
+        RootPanel.Children.Add(new TextBlock
+        {
+            Text = "جارٍ فحص الفئات وحساب المساحات…",
+            Style = (Style)Application.Current!.FindResource("TblMuted"),
+            Margin = new Thickness(0, 24, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+        try
+        {
+            var cats = await Task.Run(() => _manager.Analyze());
+            _cats = cats;
+            Build(cats);
+        }
+        catch (Exception ex)
+        {
+            RootPanel.Children.Clear();
+            RootPanel.Children.Add(Ui.Banner(true, false, "تعذّر فحص الفئات", ex.Message, null, null));
+        }
+    }
+
+    void Build(IReadOnlyList<CleanupCategory> categories)
     {
         RootPanel.Children.Clear();
         _statusHost.Children.Clear();
         _busyButtons.Clear();
 
-        var categories = _manager.Analyze();
         long total = categories.Sum(c => c.SizeBytes);
 
         var banner = Ui.Banner(false, false,
@@ -68,9 +96,14 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
         };
         bulkStack.Children.Add(summary);
 
-        var button = Ui.Button("تنظيف الكل الآن", "BtnPrimary", () => _ = BulkClean());
-        button.MinHeight = 38;
-        button.Margin = new Thickness(0, 12, 0, 0);
+        var button = new Button
+        {
+            Content = "تنظيف الكل الآن",
+            Style = (Style)Application.Current!.FindResource("BtnPrimary"),
+            MinHeight = 38,
+            Margin = new Thickness(0, 12, 0, 0),
+        };
+        button.Click += (_, _) => _ = BulkClean(button);
         _busyButtons.Add(button);
         bulkStack.Children.Add(button);
 
@@ -131,9 +164,14 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
             TextWrapping = TextWrapping.Wrap,
         });
 
-        var clean = Ui.Button("تنظيف هذه الفئة", cat.SizeBytes > 0 ? "BtnPrimary" : "BtnSecondary", () => _ = RunCleanAsync(cat));
-        clean.MinHeight = 36;
-        clean.Margin = new Thickness(0, 14, 0, 0);
+        var clean = new Button
+        {
+            Content = "تنظيف هذه الفئة",
+            Style = (Style)Application.Current!.FindResource(cat.SizeBytes > 0 ? "BtnPrimary" : "BtnSecondary"),
+            MinHeight = 36,
+            Margin = new Thickness(0, 14, 0, 0),
+        };
+        clean.Click += (_, _) => _ = RunCleanAsync(cat, clean);
         if (cat.SizeBytes == 0)
         {
             clean.IsEnabled = false;
@@ -156,37 +194,56 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
             danger: cat.Id == "recycle", owner: Window.GetWindow(this));
     }
 
-    async Task RunCleanAsync(CleanupCategory cat)
+    async Task RunCleanAsync(CleanupCategory cat, Button button)
     {
         if (_busy) return;
-                if (!ConfirmCleanup(cat)) return;
+        if (!ConfirmCleanup(cat)) return;
 
         _busy = true;
+        var original = button.Content;
         foreach (var b in _busyButtons) b.IsEnabled = false;
-        SetStatus(false, "جارٍ التنظيف", $"جارٍ حذف محتويات «{cat.Title}»...");
+        button.Content = Ui.BusyContent("جارٍ التنظيف…"); // المؤشر حيث نقر المستخدم، لا في أعلى الصفحة فقط
+        SetStatus(false, "جارٍ التنظيف", $"جارٍ حذف محتويات «{cat.Title}»…");
 
         try
         {
             var result = await Task.Run(() => _manager.Clean(cat));
-            Build();
+            await BuildAsync();
             SetStatus(result.Success, result.Success ? "اكتمل التنظيف" : "تعذّر التنظيف",
                 $"{result.Message}\nالمحررة: {Ui.FormatSize(result.FreedBytes)}");
         }
         catch (Exception ex)
         {
-            Build();
+            await BuildAsync();
             SetStatus(true, "حدث خطأ أثناء التنظيف", ex.Message);
         }
         finally
         {
             _busy = false;
+            // الأزرار تُبنى من جديد مع الصفحة؛ هذا للسلامة فقط
+            button.Content = original;
         }
     }
 
-    async Task BulkClean()
+    async Task BulkClean(Button button)
     {
         if (_busy) return;
-        var categories = _manager.Analyze();
+        var categories = _cats;
+        if (categories.Count == 0)
+        {
+            // أول تحميل لم يكتمل بعد — افحص في الخلفية بدل مسح متزامن على خيط الواجهة
+            _busy = true;
+            var originalProbe = button.Content;
+            button.IsEnabled = false;
+            button.Content = Ui.BusyContent("جارٍ الفحص…");
+            try { categories = await Task.Run(() => _manager.Analyze()); }
+            finally
+            {
+                button.Content = originalProbe;
+                button.IsEnabled = true;
+                _busy = false;
+            }
+        }
         var recycle = categories.FirstOrDefault(c => c.Id == "recycle");
         if (recycle is null) return;
 
@@ -197,35 +254,36 @@ public partial class CleanupView : UserControl, Ui.IRefreshable
             return;
 
         _busy = true;
+        var original = button.Content;
         foreach (var b in _busyButtons) b.IsEnabled = false;
+        button.Content = Ui.BusyContent("جارٍ التنظيف…");
         SetStatus(false, "جارٍ التنظيف", "يُحذف كل الفئات ثم سلة المحذوفات. قد يستغرق بعض الوقت...");
 
         try
         {
+            var cats = categories;
             var results = await Task.Run(() =>
             {
                 var list = new List<CleanupResult>();
-                foreach (var cat in _manager.Analyze())
-                {
-                    if (cat.Id == "recycle") continue;
+                foreach (var cat in cats.Where(c => c.Id != "recycle"))
                     list.Add(_manager.Clean(cat));
-                }
-                list.Add(_manager.Clean(_manager.Analyze().First(c => c.Id == "recycle")));
+                list.Add(_manager.Clean(cats.First(c => c.Id == "recycle")));
                 return list;
             });
 
-            Build();
+            await BuildAsync();
             SetStatus(false, "اكتمل التنظيف الشامل",
                 $"تم تنظيف {results.Count(r => r.Success)} فئة.\nالمحررة: {Ui.FormatSize(results.Sum(r => r.FreedBytes))}");
         }
         catch (Exception ex)
         {
-            Build();
+            await BuildAsync();
             SetStatus(true, "حدث خطأ أثناء التنظيف الشامل", ex.Message);
         }
         finally
         {
             _busy = false;
+            button.Content = original;
         }
     }
 

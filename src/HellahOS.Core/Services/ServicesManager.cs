@@ -86,37 +86,74 @@ public class ServicesManager
         return list;
     }
 
-    /// <summary>تغيير نوع بدء التشغيل لخدمة — يرفض الخدمات المحمية.</summary>
+    /// <summary>تغيير نوع بدء التشغيل لخدمة — يرفض الخدمات المحمية. WMI قد يتوقف دقائق
+    /// على خدمات قيد الانتقال، لذا مهلة قصوى 60 ثانية بدل تعليق لا نهائي.</summary>
     public (bool Ok, string Message) SetStartType(string serviceName, System.ServiceProcess.ServiceStartMode mode)
     {
         if (ProtectedServices.Contains(serviceName))
             return (false, "هذه الخدمة محمية ولا يمكن تعديلها من Hellah OS (قاعدة الأمان).");
         try
         {
-            using var sc = new System.ServiceProcess.ServiceController(serviceName);
-            // تعديل StartType يتطلب ServiceHandle عبر WMI لتفادي مشاكل الصلاحيات
-            using var searcher = new System.Management.ManagementObjectSearcher(
-                $"SELECT * FROM Win32_Service WHERE Name='{serviceName.Replace("'", "''")}'");
-            foreach (System.Management.ManagementObject mo in searcher.Get())
+            string target = mode switch
             {
-                var inParams = mo.GetMethodParameters("ChangeStartMode");
-                inParams["StartMode"] = mode switch
-                {
-                    System.ServiceProcess.ServiceStartMode.Automatic => "Automatic",
-                    System.ServiceProcess.ServiceStartMode.Manual => "Manual",
-                    System.ServiceProcess.ServiceStartMode.Disabled => "Disabled",
-                    _ => "Manual"
-                };
-                var outParams = mo.InvokeMethod("ChangeStartMode", inParams, null);
-                var ret = Convert.ToInt32(outParams?["ReturnValue"] ?? -1);
-                return ret == 0
-                    ? (true, $"تم تغيير بدء تشغيل {serviceName} إلى {inParams["StartMode"]}.")
-                    : (false, $"فشل التغيير (رمز {ret}) — قد تحتاج صلاحيات المسؤول.");
-            }
-            return (false, "لم يُعثر على الخدمة.");
+                System.ServiceProcess.ServiceStartMode.Automatic => "Automatic",
+                System.ServiceProcess.ServiceStartMode.Manual => "Manual",
+                System.ServiceProcess.ServiceStartMode.Disabled => "Disabled",
+                _ => "Manual"
+            };
+
+            // مهلة 60 ثانية: ChangeStartMode المعلّق كان يترك الزر «ميتًا» بلا أي مؤشر — تعليق ظاهري
+            var (ok, message) = HellahOS.Core.Backup.RestorePointManager.RunWithTimeout(
+                () => ChangeStartModeCore(serviceName, target),
+                TimeSpan.FromSeconds(60),
+                "انتهت مهلة تغيير بدء التشغيل (60 ثانية) — قد تكون إدارة الخدمات مشغولة. أعد المحاولة.");
+
+            if (!ok) return (false, message);
+
+            // القسم 13: لا نجاح بلا تحقق — نقرأ نوع بدء التشغيل الفعلي بعد التغيير
+            var actual = ReadStartMode(serviceName);
+            return string.Equals(actual, target, StringComparison.OrdinalIgnoreCase)
+                ? (true, $"تم تغيير بدء تشغيل {serviceName} إلى {StartModeAr(target)}.")
+                : (false, $"التغيير لم يثبت فعليًا — النوع الحالي المقروء: {actual ?? "غير معروف"}.");
         }
         catch (Exception ex) { return (false, ex.Message); }
     }
+
+    static (bool Ok, string Message) ChangeStartModeCore(string serviceName, string target)
+    {
+        using var searcher = new System.Management.ManagementObjectSearcher(
+            $"SELECT * FROM Win32_Service WHERE Name='{serviceName.Replace("'", "''")}'");
+        foreach (System.Management.ManagementObject mo in searcher.Get())
+        {
+            var inParams = mo.GetMethodParameters("ChangeStartMode");
+            inParams["StartMode"] = target;
+            var outParams = mo.InvokeMethod("ChangeStartMode", inParams, null);
+            var ret = Convert.ToInt32(outParams?["ReturnValue"] ?? -1);
+            return ret == 0
+                ? (true, "")
+                : (false, $"فشل التغيير (رمز {ret}) — قد تحتاج صلاحيات المسؤول.");
+        }
+        return (false, "لم يُعثر على الخدمة.");
+    }
+
+    /// <summary>قراءة نوع بدء التشغيل الفعلي من SCM — للتحقق بعد أي تغيير.</summary>
+    static string? ReadStartMode(string serviceName)
+    {
+        try
+        {
+            using var sc = new System.ServiceProcess.ServiceController(serviceName);
+            return sc.StartType.ToString();
+        }
+        catch { return null; }
+    }
+
+    static string StartModeAr(string mode) => mode switch
+    {
+        "Automatic" => "تلقائي",
+        "Manual" => "يدوي",
+        "Disabled" => "معطّل",
+        _ => mode,
+    };
 
     /// <summary>جلب وصف خدمة من WMI (لم يعد مستخدمًا في GetAll — بقي للأدوات الفردية).</summary>
     static string GetServiceDescription(string serviceName)

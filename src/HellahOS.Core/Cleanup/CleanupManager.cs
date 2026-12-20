@@ -51,7 +51,13 @@ public class CleanupManager
                     "-NoProfile -Command \"Clear-RecycleBin -Force -ErrorAction SilentlyContinue\"")
                 { CreateNoWindow = true, UseShellExecute = false };
                 using var p = System.Diagnostics.Process.Start(psi);
-                p?.WaitForExit(15000);
+                // النتيجة كانت تُتجاهل: عند انتهاء المهلة كان يُدّعى نجاح وتحررٌ لم يحدث — يُقتل ويُبلَّغ بصدق
+                bool exited = p?.WaitForExit(60000) ?? false;
+                if (!exited)
+                {
+                    try { p?.Kill(); } catch { }
+                    return new CleanupResult(cat.Title, false, "لم تكتمل عملية تفريغ سلة المحذوفات خلال المهلة — أعد المحاولة.", 0);
+                }
                 freed = cat.SizeBytes;
             }
             else if (Directory.Exists(cat.Path))
