@@ -21,6 +21,11 @@ public sealed class OperationLogger
     readonly string _logDir;
     static readonly JsonSerializerOptions JsonOpts = new() { WriteIndented = false };
 
+    // قفل ثابت مشترك بين كل نسخ السجل: صفحات متعددة تنشئ كل منها محركًا ومسجّلًا خاصًا بها،
+    // وكلها تكتب نفس ملف اليوم. القفل لكل نسخة (lock(this)) سمح بكتابة متزامنة لنفس الملف
+    // → IOException توقف عملية التطبيق/التراجع بأكملها (سبب أعطال معروف).
+    static readonly object FileLock = new();
+
     public OperationLogger(string? logDir = null)
     {
         _logDir = logDir ?? Path.Combine(
@@ -33,7 +38,12 @@ public sealed class OperationLogger
 
     public void Write(LogEntry entry)
     {
-        lock (this) File.AppendAllText(LogFile, JsonSerializer.Serialize(entry, JsonOpts) + Environment.NewLine);
+        // فشل التسجيل لا يوقف عملية التطبيق/التراجع أبدًا — السجل إثرائي وليس حرجًا.
+        try
+        {
+            lock (FileLock) File.AppendAllText(LogFile, JsonSerializer.Serialize(entry, JsonOpts) + Environment.NewLine);
+        }
+        catch { /* تجاهل أخطاء كتابة السجل */ }
     }
 
     public void Write(string tweakId, string tweakName, string action, TweakState status,
@@ -44,12 +54,15 @@ public sealed class OperationLogger
     public IReadOnlyList<LogEntry> ReadAll(int lastDays = 30)
     {
         var entries = new List<LogEntry>();
-        foreach (var file in Directory.EnumerateFiles(_logDir, "hellahos-*.jsonl").OrderByDescending(f => f))
+        lock (FileLock) // قراءة متزامنة أثناء كتابة محرك آخر كانت ترمي IOException وتفرّغ لوحة التحكم
         {
-            foreach (var line in File.ReadLines(file))
-                if (!string.IsNullOrWhiteSpace(line))
-                    try { entries.Add(JsonSerializer.Deserialize<LogEntry>(line, JsonOpts)!); } catch { /* تجاهل الأسطر التالفة */ }
-            if ((DateTime.Now - File.GetCreationTime(file)).TotalDays > lastDays) break;
+            foreach (var file in Directory.EnumerateFiles(_logDir, "hellahos-*.jsonl").OrderByDescending(f => f))
+            {
+                foreach (var line in File.ReadLines(file))
+                    if (!string.IsNullOrWhiteSpace(line))
+                        try { entries.Add(JsonSerializer.Deserialize<LogEntry>(line, JsonOpts)!); } catch { /* تجاهل الأسطر التالفة */ }
+                if ((DateTime.Now - File.GetCreationTime(file)).TotalDays > lastDays) break;
+            }
         }
         return entries;
     }
@@ -63,6 +76,9 @@ public sealed class OperationLogger
 
     public void Clear()
     {
-        foreach (var f in Directory.EnumerateFiles(_logDir, "hellahos-*.jsonl")) File.Delete(f);
+        lock (FileLock)
+        {
+            foreach (var f in Directory.EnumerateFiles(_logDir, "hellahos-*.jsonl")) File.Delete(f);
+        }
     }
 }

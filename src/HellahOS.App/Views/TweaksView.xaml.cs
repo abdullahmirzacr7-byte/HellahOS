@@ -143,10 +143,18 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
     async Task LoadStatesAsync()
     {
         var tweaks = _categoryTweaks.ToList();
-        var snapshot = await Task.Run(() => tweaks.Select(t => (t.Id, State: Engine.Inspect(t))).ToList());
-        foreach (var (id, state) in snapshot) _states[id] = state;
-        _statesLoaded = true;
-        Build();
+        try
+        {
+            var snapshot = await Task.Run(() => tweaks.Select(t => (t.Id, State: Engine.Inspect(t))).ToList());
+            foreach (var (id, state) in snapshot) _states[id] = state;
+            _statesLoaded = true;
+            Build();
+        }
+        catch (Exception ex)
+        {
+            // استثناء غير ملقوط هنا كان يُبتلع بصمت (_ = ) وتعلّق الصفحة على «جارٍ التحميل…» للأبد.
+            SetStatus(true, "تعذّرت قراءة حالة التعديلات", ex.Message);
+        }
     }
 
     bool IsApplied(TweakDefinition t) =>
@@ -473,7 +481,8 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
     async Task ApplyOrRevertAsync(TweakDefinition tweak, TweakState currentState, Button button)
     {
         button.IsEnabled = false;
-        button.Content = "جارٍ التنفيذ…";
+        var original = button.Content;
+        button.Content = Ui.BusyContent("جارٍ التنفيذ…");
         bool reverting = currentState is TweakState.Applied or TweakState.RequiresRestart or TweakState.PartiallyApplied;
         SetStatus(false, "جارٍ التنفيذ",
             reverting ? "يُستعاد الإعداد السابق المحفوظ..."
@@ -484,7 +493,7 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         try
         {
             var result = await Task.Run(() => reverting ? Engine.Revert(tweak) : Engine.Apply(tweak));
-            RefreshView();
+            SafeRefresh();
             bool bad = result.State is TweakState.Failed or TweakState.PartiallyApplied;
             SetStatus(bad, bad ? "تعذّر التنفيذ" : "اكتمل التنفيذ", result.Message);
             if (!bad && result.State == TweakState.RequiresRestart)
@@ -492,16 +501,35 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         }
         catch (Exception ex)
         {
-            RefreshView();
+            SafeRefresh();
             SetStatus(true, "حدث خطأ أثناء التنفيذ", ex.Message);
         }
+        finally
+        {
+            // لو بقيت البطاقة (فشل دون إعادة بناء) يُعاد الزر لوضعه الطبيعي
+            button.Content = original;
+            button.IsEnabled = true;
+        }
+    }
+
+    /// <summary>تحديث العرض دون أن يُسقط استثناء محتمل التطبيق كله (async void يقتل العملية عند أي خطأ).</summary>
+    void SafeRefresh()
+    {
+        try { RefreshView(); }
+        catch (Exception ex) { SetStatus(true, "تعذّر تحديث العرض", ex.Message); }
     }
 
     async void ApplyAll_Click(object sender, RoutedEventArgs e)
     {
         if (_busy) return;
         _busy = true;
-        if (sender is Button button) button.IsEnabled = false;
+        var busyButton = sender as Button;
+        var originalContent = busyButton?.Content;
+        if (busyButton is not null)
+        {
+            busyButton.IsEnabled = false;
+            busyButton.Content = Ui.BusyContent("جارٍ التطبيق…");
+        }
 
         var maxSafety = _filter switch
         {
@@ -524,7 +552,11 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         if (!confirmed)
         {
             _busy = false;
-            if (sender is Button b2) b2.IsEnabled = true;
+            if (busyButton is not null)
+            {
+                busyButton.Content = originalContent;
+                busyButton.IsEnabled = true;
+            }
             return;
         }
 
@@ -533,19 +565,24 @@ public partial class TweaksView : UserControl, Ui.IRefreshable
         try
         {
             var result = await Task.Run(() => Engine.ApplyBatch(_categoryTweaks, maxSafety));
-            RefreshView();
+            SafeRefresh();
             SetStatus(result.Failed > 0, result.Failed > 0 ? "انتهى التطبيق بتحذير" : "اكتمل التطبيق", result.Summary);
             if (result.Applied > 0 && _categoryTweaks.Any(t => t.RequiresRestart && t.Safety <= maxSafety))
                 Ui.OfferRestart(Window.GetWindow(this), "التطبيق الجماعي");
         }
         catch (Exception ex)
         {
-            RefreshView();
+            SafeRefresh();
             SetStatus(true, "حدث خطأ أثناء التطبيق", ex.Message);
         }
         finally
         {
             _busy = false;
+            if (busyButton is not null)
+            {
+                busyButton.Content = originalContent;
+                busyButton.IsEnabled = true;
+            }
         }
     }
 

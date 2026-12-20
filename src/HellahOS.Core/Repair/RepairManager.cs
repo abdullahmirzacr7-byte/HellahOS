@@ -71,8 +71,16 @@ public class RepairManager
 
             using var p = Process.Start(psi);
             if (p is null) return new RepairResult(false, "تعذر بدء العملية.", -1);
-            string output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
-            p.WaitForExit();
+            // قراءة غير متزامنة (تمنع انسداد الأنبوب) + مهلة 15 دقيقة: sfc/DISM قد تطول،
+            // لكن انتظارًا لا نهائيًا يترك الزر «مشغولًا» للأبد — يُقتل بعد المهلة برسالة واضحة.
+            var stdout = p.StandardOutput.ReadToEndAsync();
+            var stderr = p.StandardError.ReadToEndAsync();
+            if (!p.WaitForExit(900_000))
+            {
+                try { p.Kill(); } catch { }
+                return new RepairResult(false, "انتهت مهلة تشغيل الأداة (15 دقيقة) — أوقِفت الأداة ولم تكتمل.", -1);
+            }
+            string output = stdout.Result + stderr.Result;
             return new RepairResult(p.ExitCode == 0, output, p.ExitCode);
         }
         catch (Exception ex) { return new RepairResult(false, ex.Message, -1); }

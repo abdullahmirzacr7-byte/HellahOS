@@ -25,17 +25,47 @@ public partial class BackupView : UserControl, Ui.IRefreshable
 
     public void RefreshView() => _ = BuildAsync();
 
-    /// <summary>حالات التعديلات تُقرأ في الخلفية حتى لا تتجمد الواجهة عند فتح الصفحة.</summary>
+    /// <summary>كل القراءات الثقيلة (WMI لنقاط الاستعادة + فحص كل التعديلات) تُجمع خارج خيط الواجهة.</summary>
+    sealed record Snapshot(
+        List<(DateTime Created, string Description)> Points,
+        Dictionary<string, TweakState> States,
+        int BackupCount);
+
     async Task BuildAsync()
     {
+        RootPanel.Children.Clear();
+        RootPanel.Children.Add(new TextBlock
+        {
+            Text = "جارٍ قراءة نقاط الاستعادة والتعديلات المطبقة…",
+            Style = (Style)Application.Current!.FindResource("TblMuted"),
+            Margin = new Thickness(0, 24, 0, 0),
+            HorizontalAlignment = HorizontalAlignment.Center,
+        });
+
         var tweaks = Everything().ToList();
         var engine = _engine;
-        var states = await Task.Run(() => tweaks.ToDictionary(t => t.Id, t => engine.Inspect(t)));
-        Build(states);
+        var restorePoints = _restorePoints;
+        var backups = _backups;
+        try
+        {
+            var snap = await Task.Run(() => new Snapshot(
+                restorePoints.ListRestorePoints(),
+                tweaks.ToDictionary(t => t.Id, t => engine.Inspect(t)),
+                backups.GetAll().Count));
+            Build(snap);
+        }
+        catch (Exception ex)
+        {
+            // فشل القراءة يظهر كرسالة بدل بقاء الصفحة فارغة أو معلّقة.
+            RootPanel.Children.Clear();
+            RootPanel.Children.Add(Ui.Banner(true, false, "تعذّر تحميل الصفحة", ex.Message, null, null));
+        }
     }
 
-    void Build(IReadOnlyDictionary<string, TweakState> states)
+    void Build(Snapshot snap)
     {
+        var states = snap.States;
+        var rps = snap.Points;
         RootPanel.Children.Clear();
 
         var banner = Ui.Banner(false, false,
@@ -81,7 +111,6 @@ public partial class BackupView : UserControl, Ui.IRefreshable
 
         rp.Children.Add(rpHeader);
 
-        var rps = _restorePoints.ListRestorePoints();
         rp.Children.Add(new TextBlock
         {
             Text = rps.Count > 0
@@ -224,7 +253,7 @@ public partial class BackupView : UserControl, Ui.IRefreshable
         });
         exportTexts.Children.Add(new TextBlock
         {
-            Text = $"النسخ الاحتياطية المحفوظة للتعديلات: {_backups.GetAll().Count}",
+            Text = $"النسخ الاحتياطية المحفوظة للتعديلات: {snap.BackupCount}",
             Style = (Style)Application.Current!.FindResource("TblMuted"),
             Margin = new Thickness(0, 4, 0, 0),
         });
@@ -261,6 +290,8 @@ public partial class BackupView : UserControl, Ui.IRefreshable
     async Task RevertAsync(TweakDefinition tweak, Button button)
     {
         button.IsEnabled = false;
+        var original = button.Content;
+        button.Content = Ui.BusyContent("جارٍ التراجع…");
         try
         {
             var result = await Task.Run(() => _engine.Revert(tweak));
@@ -270,6 +301,11 @@ public partial class BackupView : UserControl, Ui.IRefreshable
         catch (Exception ex)
         {
             Ui.Info("حدث خطأ", ex.Message, Window.GetWindow(this));
+        }
+        finally
+        {
+            button.Content = original;
+            button.IsEnabled = true;
         }
         _ = BuildAsync();
     }

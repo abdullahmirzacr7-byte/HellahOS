@@ -300,26 +300,32 @@ public partial class DashboardView : UserControl, Ui.IRefreshable
             if (!confirmed) return;
 
             _busy = true;
+            var originalContent = btn.Content;
             foreach (var b in _levelButtons) b.IsEnabled = false;
+            btn.Content = Ui.BusyContent("جارٍ التطبيق…");
             SetStatus(false, "جارٍ التنفيذ", "يُقرأ كل تعديل ويُحفظ أصله قبل التغيير. قد يستغرق الأمر بعض الوقت.");
 
             try
             {
                 var result = await Task.Run(() => _engine.ApplyBatch(_tweaks, level));
-                RefreshView();
+                try { RefreshView(); }
+                catch (Exception rex) { SetStatus(true, "تعذّر تحديث العرض", rex.Message); }
                 SetStatus(result.Failed > 0, result.Failed > 0 ? "انتهى التطبيق بتحذير" : "اكتمل التطبيق", result.Summary);
                 if (result.Applied > 0 && _tweaks.Any(t => t.RequiresRestart))
                     Ui.OfferRestart(Window.GetWindow(this), "التطبيق الجماعي");
             }
             catch (Exception ex)
             {
-                RefreshView();
+                try { RefreshView(); }
+                catch { /* لا يُسقط الخطأ التطبيق كله */ }
                 SetStatus(true, "حدث خطأ أثناء التطبيق", ex.Message);
             }
             finally
             {
                 _busy = false;
                 foreach (var b in _levelButtons) b.IsEnabled = true;
+                // الزر يُعاد بناؤه مع الصفحة عادة؛ هذا للسلامة فقط
+                btn.Content = originalContent;
             }
         };
 

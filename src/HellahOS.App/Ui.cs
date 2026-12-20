@@ -127,6 +127,55 @@ public static class Ui
         return b;
     }
 
+    // ===== مؤشر انتظار متحرك (Spinner) =====
+    /// <summary>دائرة تدور بلا توقف — تُستخدم في الأزرار أثناء العمليات الطويلة
+    /// لتمييز «العمل جارٍ» عن «الشاشة مجمّدة» (لو تجمدت الواجهة تتوقف الدائرة فورًا).</summary>
+    public static Grid Spinner(double size = 15, double thickness = 2.2)
+    {
+        var arc = new Path
+        {
+            // قوس ثلاثة أرباع الدائرة: يبدأ من أعلى وينتهي يمينًا مرورًا باليسار والأسفل
+            Data = Geometry.Parse("M12 3A9 9 0 1 0 21 12"),
+            Stroke = Brush("PrimaryBrush"),
+            StrokeThickness = thickness,
+            StrokeStartLineCap = PenLineCap.Round,
+            StrokeEndLineCap = PenLineCap.Round,
+            Width = size,
+            Height = size,
+            Stretch = Stretch.Uniform,
+        };
+        var rotate = new RotateTransform(0);
+        arc.RenderTransform = rotate;
+        arc.RenderTransformOrigin = new Point(0.5, 0.5);
+        rotate.BeginAnimation(RotateTransform.AngleProperty, new DoubleAnimation
+        {
+            From = 0,
+            To = 360,
+            Duration = new Duration(TimeSpan.FromSeconds(0.85)),
+            RepeatBehavior = RepeatBehavior.Forever,
+        });
+        var grid = new Grid();
+        grid.Children.Add(arc);
+        return grid;
+    }
+
+    /// <summary>محتوى زر في وضع الانشغال: دائرة متحركة + نص — يوضح للمستخدم أن العمل جارٍ.</summary>
+    public static StackPanel BusyContent(string text)
+    {
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        var spinner = Spinner(14, 2.4);
+        spinner.Margin = new Thickness(0, 0, 7, 0);
+        spinner.VerticalAlignment = VerticalAlignment.Center;
+        panel.Children.Add(spinner);
+        panel.Children.Add(new TextBlock
+        {
+            Text = text,
+            VerticalAlignment = VerticalAlignment.Center,
+            FontSize = 12.5,
+        });
+        return panel;
+    }
+
     public static Button Button(string text, string styleKey = "BtnPrimary", Action? onClick = null)
     {
         var b = new Button

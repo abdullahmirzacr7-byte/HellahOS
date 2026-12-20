@@ -59,10 +59,19 @@ public sealed class TweakEngine
 
     public SystemEnvironment Environment => _env;
 
-    /// <summary>خطوة 1-4: فحص حالة تعديل دون تنفيذ.</summary>
+    /// <summary>خطوة 1-4: فحص حالة تعديل دون تنفيذ. لا يرمي استثناء أبدًا —
+    /// أي استثناء غير ملقوط هنا يترك صفحة التعديلات على «جارٍ التحميل…» للأبد (تجمّد ظاهري).</summary>
     public TweakState Inspect(TweakDefinition tweak)
     {
-        if (!tweak.IsSupported(_env)) return TweakState.Unsupported;
+        // IsSupported نفسه قد يقرأ السجل/الأجهزة (مثل GpuMsiModeTweak) — خطؤه يعني «غير مدعوم» لا استثناء.
+        bool supported;
+        try { supported = tweak.IsSupported(_env); }
+        catch (Exception ex)
+        {
+            _logger.Write(tweak.Id, tweak.Name, "Inspect", TweakState.Unsupported, error: ex.Message);
+            return TweakState.Unsupported;
+        }
+        if (!supported) return TweakState.Unsupported;
         if (tweak.RequiresAdmin && !_env.IsAdmin) return TweakState.Unsupported; // مؤقتًا: يتطلب صلاحيات غير متوفرة
         try { return tweak.GetCurrentState(_env); }
         catch (Exception ex)

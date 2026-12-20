@@ -202,8 +202,15 @@ public static class DebloatManager
         };
         using var p = Process.Start(psi);
         if (p is null) return (-1, "");
-        var output = p.StandardOutput.ReadToEnd();
-        p.WaitForExit();
-        return (p.ExitCode, output);
+        // القراءة غير المتزامنة تمنع انسداد أنبوب الإخراج (عملية معلقة تملأ الأنبوب وتتجمد مع WaitForExit اللانهائي)
+        var stdout = p.StandardOutput.ReadToEndAsync();
+        var stderr = p.StandardError.ReadToEndAsync();
+        // مهلة قصوى: PowerShell المعلّق لا يوقف المعالج إلى الأبد — يُقتل ويعاد التحكم للواجهة برسالة واضحة.
+        if (!p.WaitForExit(180_000))
+        {
+            try { p.Kill(); } catch { }
+            return (-1, "انتهت مهلة تنفيذ الأمر (3 دقائق) — أوقِف الأمر ولم يكتمل.");
+        }
+        return (p.ExitCode, stdout.Result + stderr.Result);
     }
 }
