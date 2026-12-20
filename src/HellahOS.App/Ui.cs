@@ -625,6 +625,13 @@ public static class Ui
         row.Children.Add(ok);
         ((StackPanel)root.Child!).Children.Add(row);
 
+        // الجذر الحقيقي لتجميد التطبيق كله: الحوار كان يُعرض بلا Content إطلاقًا
+        // → نافذة 460×2 بكسل غير مرئية تعلق التطبيق موداليًا (بدت «تجميدًا» في كل إصدار)
+        win.Content = root;
+        win.MinWidth = 380;
+        win.MinHeight = 200; // حماية: مهما كان القياس، الحوار يظل مرئيًا
+        if (owner is not null) win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
+
         win.KeyDown += (_, e) => { if (e.Key == Key.Escape) win.Close(); };
         win.ShowDialog();
         return result;
@@ -674,6 +681,12 @@ public static class Ui
         ok.Margin = new Thickness(0, 20, 0, 0);
         ok.Click += (_, _) => win.Close();
         ((StackPanel)root.Child!).Children.Add(ok);
+
+        // نفس الجذر: بلا Content كانت نافذة فارغة 440×2 غير مرئية
+        win.Content = root;
+        win.MinWidth = 360;
+        win.MinHeight = 180;
+        if (owner is not null) win.WindowStartupLocation = WindowStartupLocation.CenterOwner;
 
         win.KeyDown += (_, e) => { if (e.Key == Key.Escape) win.Close(); };
         win.ShowDialog();
